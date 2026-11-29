@@ -67,4 +67,8 @@ gitehr family-history entered-in-error <id> [--reason <text>]
 
 Marks an entry as `entered-in-error` without deleting it. The entry is hidden
 from the default list but remains visible with `--all` and remains in Git
-history and the journal audit trail.
+history and the journal audit trail. An entry already marked `entered-in-error` is refused, so its
+original `entered_in_error_at` and `entered_in_error_reason` are kept.
+
+The journal entry for each mutation names the relationship, condition and id, followed by
+any non-blank `--note` or `--reason` as a `Note:` or `Reason:` line.

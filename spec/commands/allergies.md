@@ -59,8 +59,9 @@ Behavior:
 
 - Appends a new active entry to `state/allergies.md`.
 - Generates a stable allergy id.
-- Stages `state/allergies.md`, writes a journal entry describing the addition,
-  and commits both together.
+- Stages `state/allergies.md`, writes a journal entry describing the addition
+  (agent, reaction, severity and id, then any non-blank `--note` as a `Note:`
+  line), and commits both together.
 
 ### `gitehr allergies inactive <id> [--reason <text>]`
 
@@ -68,10 +69,12 @@ Marks an allergy inactive without deleting it.
 
 Behavior:
 
-- Finds the matching allergy id in `state/allergies.md`.
+- Finds the matching allergy id in `state/allergies.md`, and refuses an allergy
+  that is already inactive rather than overwriting its inactivation metadata.
 - Sets `status: inactive`, `inactive_at`, and optional `inactive_reason`.
-- Stages `state/allergies.md`, writes a journal entry describing the inactivation,
-  and commits both together.
+- Stages `state/allergies.md`, writes a journal entry describing the inactivation
+  (agent and id, then any non-blank `--reason` as a `Reason:` line), and commits
+  both together.
 
 Mutation commits contain only `state/allergies.md` and the generated journal
 entry, leaving unrelated staged work untouched. A mutation refuses a dirty state

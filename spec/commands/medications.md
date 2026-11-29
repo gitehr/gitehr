@@ -2,7 +2,7 @@
 
 # `gitehr medications`
 
-Status: implemented v1. Family history remains outstanding under [issue #84](https://github.com/gitehr/gitehr/issues/84); immunisation state is already implemented by [`gitehr vaccinations`](vaccinations.md), including `immunisations` and `immunizations` aliases.
+Status: implemented v1. Family history is implemented by [`gitehr family-history`](family-history.md) (issue #84); immunisation state is already implemented by [`gitehr vaccinations`](vaccinations.md), including `immunisations` and `immunizations` aliases.
 
 `gitehr medications` manages typed medication state in `state/medications.md`. It follows the same pattern as `gitehr allergies` and `gitehr vaccinations`: the state file is the current queryable view; the journal entry written with each mutation is the audit narrative.
 

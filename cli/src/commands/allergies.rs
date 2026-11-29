@@ -200,13 +200,14 @@ pub fn add(
 
     let mut state = load()?;
     state.allergies.push(allergy.clone());
-    persist_with_journal(
-        &state,
-        note.unwrap_or(&format!(
-            "Added allergy: {} - {} ({})",
-            allergy.agent, allergy.reaction, allergy.severity
-        )),
-    )?;
+    let mut journal_body = format!(
+        "Added allergy: {} - {}, {} ({})",
+        allergy.agent, allergy.reaction, allergy.severity, allergy.id
+    );
+    if let Some(note) = allergy.note.as_deref() {
+        journal_body.push_str(&format!("\n\nNote: {note}"));
+    }
+    persist_with_journal(&state, &journal_body)?;
     println!("Added allergy: {}", allergy.id);
     Ok(allergy)
 }
@@ -220,15 +221,22 @@ pub fn inactive(id: &str, reason: Option<&str>) -> Result<Allergy> {
         .find(|allergy| allergy.id == id)
         .ok_or_else(|| anyhow::anyhow!("Allergy not found: {}", id))?;
 
+    if allergy.status == AllergyStatus::Inactive {
+        anyhow::bail!("Allergy is already inactive: {id}");
+    }
     allergy.status = AllergyStatus::Inactive;
     allergy.inactive_at = Some(Utc::now().to_rfc3339());
     allergy.inactive_reason = reason.and_then(cleaned_str);
     let changed = allergy.clone();
 
-    persist_with_journal(
-        &state,
-        reason.unwrap_or(&format!("Marked allergy inactive: {}", changed.agent)),
-    )?;
+    let mut journal_body = format!(
+        "Marked allergy inactive: {} ({})",
+        changed.agent, changed.id
+    );
+    if let Some(reason) = changed.inactive_reason.as_deref() {
+        journal_body.push_str(&format!("\n\nReason: {reason}"));
+    }
+    persist_with_journal(&state, &journal_body)?;
     println!("Marked allergy inactive: {}", changed.id);
     Ok(changed)
 }

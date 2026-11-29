@@ -241,3 +241,54 @@ fn family_history_mutations_commit_state_with_journal_entry() -> Result<()> {
 
     Ok(())
 }
+
+#[test]
+#[serial]
+fn family_history_journal_entries_identify_the_entry_and_keep_blank_notes_out() -> Result<()> {
+    let _temp_dir = setup_with_git()?;
+
+    let mut input = family_history_input();
+    input.note = Some("   ".to_string());
+    let entry = add(input)?;
+    entered_in_error(&entry.id, Some("Was the paternal uncle"))?;
+
+    let entries = parsed_entries()?;
+    assert_eq!(entries.len(), 2);
+    assert!(entries[0].content.contains(&format!(
+        "Recorded family history: father - Myocardial infarction ({})",
+        entry.id
+    )));
+    assert!(!entries[0].content.contains("Note:"));
+    assert!(entries[1].content.contains(&format!(
+        "Marked family history entered in error: father - Myocardial infarction ({})",
+        entry.id
+    )));
+    assert!(
+        entries[1]
+            .content
+            .contains("Reason: Was the paternal uncle")
+    );
+
+    Ok(())
+}
+
+#[test]
+#[serial]
+fn family_history_entered_in_error_refuses_an_entry_already_marked() -> Result<()> {
+    let _temp_dir = setup_with_git()?;
+
+    let entry = add(family_history_input())?;
+    let first = entered_in_error(&entry.id, Some("Was the paternal uncle"))?;
+    let error = entered_in_error(&entry.id, None).unwrap_err().to_string();
+    assert!(error.contains("already marked entered in error"), "{error}");
+
+    let all = list(true)?;
+    assert_eq!(all[0].entered_in_error_at, first.entered_in_error_at);
+    assert_eq!(
+        all[0].entered_in_error_reason.as_deref(),
+        Some("Was the paternal uncle")
+    );
+    assert_eq!(parsed_entries()?.len(), 2);
+
+    Ok(())
+}

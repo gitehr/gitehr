@@ -201,3 +201,52 @@ fn vaccination_mutations_commit_state_with_journal_entry() -> Result<()> {
 
     Ok(())
 }
+
+#[test]
+#[serial]
+fn vaccination_journal_entries_identify_the_record_and_keep_blank_notes_out() -> Result<()> {
+    let _temp_dir = setup_with_git()?;
+
+    let mut input = vaccination_input();
+    input.note = Some("   ".to_string());
+    let vaccination = add(input)?;
+    entered_in_error(&vaccination.id, Some("Wrong patient"))?;
+
+    let entries = parsed_entries()?;
+    assert_eq!(entries.len(), 2);
+    assert!(entries[0].content.contains(&format!(
+        "Recorded vaccination: MMR on 2026-06-30 ({})",
+        vaccination.id
+    )));
+    assert!(!entries[0].content.contains("Note:"));
+    assert!(entries[1].content.contains(&format!(
+        "Marked vaccination entered in error: MMR on 2026-06-30 ({})",
+        vaccination.id
+    )));
+    assert!(entries[1].content.contains("Reason: Wrong patient"));
+
+    Ok(())
+}
+
+#[test]
+#[serial]
+fn vaccination_entered_in_error_refuses_a_record_already_marked() -> Result<()> {
+    let _temp_dir = setup_with_git()?;
+
+    let vaccination = add(vaccination_input())?;
+    let first = entered_in_error(&vaccination.id, Some("Wrong patient"))?;
+    let error = entered_in_error(&vaccination.id, None)
+        .unwrap_err()
+        .to_string();
+    assert!(error.contains("already marked entered in error"), "{error}");
+
+    let all = list(true)?;
+    assert_eq!(all[0].entered_in_error_at, first.entered_in_error_at);
+    assert_eq!(
+        all[0].entered_in_error_reason.as_deref(),
+        Some("Wrong patient")
+    );
+    assert_eq!(parsed_entries()?.len(), 2);
+
+    Ok(())
+}

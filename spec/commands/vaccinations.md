@@ -113,3 +113,6 @@ file and index state if writing or committing fails.
 
 `entered-in-error` never deletes a vaccination entry. It changes the current
 state row and writes a journal entry, preserving prior belief in Git history.
+An entry already marked `entered-in-error` is refused rather than having its
+correction metadata overwritten. Journal entries name the vaccine, date and id,
+followed by any non-blank `--note` or `--reason` as a `Note:` or `Reason:` line.

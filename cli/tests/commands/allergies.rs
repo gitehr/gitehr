@@ -133,3 +133,54 @@ fn allergy_mutations_commit_state_with_journal_entry() -> Result<()> {
 
     Ok(())
 }
+
+#[test]
+#[serial]
+fn allergy_journal_entries_identify_the_allergy_and_keep_blank_notes_out() -> Result<()> {
+    let _temp_dir = setup_with_git()?;
+
+    let allergy = add(
+        "Penicillin",
+        "Rash",
+        AllergySeverity::Moderate,
+        Some("   "),
+        None,
+    )?;
+    inactive(&allergy.id, Some("Tolerated amoxicillin"))?;
+
+    let entries = parsed_entries()?;
+    assert_eq!(entries.len(), 2);
+    assert!(entries[0].content.contains(&format!(
+        "Added allergy: Penicillin - Rash, moderate ({})",
+        allergy.id
+    )));
+    assert!(!entries[0].content.contains("Note:"));
+    assert!(entries[1].content.contains(&format!(
+        "Marked allergy inactive: Penicillin ({})",
+        allergy.id
+    )));
+    assert!(entries[1].content.contains("Reason: Tolerated amoxicillin"));
+
+    Ok(())
+}
+
+#[test]
+#[serial]
+fn allergy_inactive_refuses_an_allergy_already_inactive() -> Result<()> {
+    let _temp_dir = setup_with_git()?;
+
+    let allergy = add("Penicillin", "Rash", AllergySeverity::Moderate, None, None)?;
+    let first = inactive(&allergy.id, Some("Tolerated amoxicillin"))?;
+    let error = inactive(&allergy.id, None).unwrap_err().to_string();
+    assert!(error.contains("already inactive"), "{error}");
+
+    let all = list(true)?;
+    assert_eq!(all[0].inactive_at, first.inactive_at);
+    assert_eq!(
+        all[0].inactive_reason.as_deref(),
+        Some("Tolerated amoxicillin")
+    );
+    assert_eq!(parsed_entries()?.len(), 2);
+
+    Ok(())
+}

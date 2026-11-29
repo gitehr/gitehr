@@ -271,13 +271,14 @@ pub fn add(input: VaccinationInput) -> Result<Vaccination> {
 
     let mut state = load()?;
     state.vaccinations.push(vaccination.clone());
-    persist_with_journal(
-        &state,
-        input.note.as_deref().unwrap_or(&format!(
-            "Recorded vaccination: {} on {}",
-            vaccination.vaccine, vaccination.date
-        )),
-    )?;
+    let mut journal_body = format!(
+        "Recorded vaccination: {} on {} ({})",
+        vaccination.vaccine, vaccination.date, vaccination.id
+    );
+    if let Some(note) = vaccination.note.as_deref() {
+        journal_body.push_str(&format!("\n\nNote: {note}"));
+    }
+    persist_with_journal(&state, &journal_body)?;
     println!("Recorded vaccination: {}", vaccination.id);
     Ok(vaccination)
 }
@@ -291,18 +292,22 @@ pub fn entered_in_error(id: &str, reason: Option<&str>) -> Result<Vaccination> {
         .find(|vaccination| vaccination.id == id)
         .ok_or_else(|| anyhow::anyhow!("Vaccination not found: {}", id))?;
 
+    if vaccination.status == VaccinationStatus::EnteredInError {
+        anyhow::bail!("Vaccination is already marked entered in error: {id}");
+    }
     vaccination.status = VaccinationStatus::EnteredInError;
     vaccination.entered_in_error_at = Some(Utc::now().to_rfc3339());
     vaccination.entered_in_error_reason = reason.and_then(cleaned_str);
     let changed = vaccination.clone();
 
-    persist_with_journal(
-        &state,
-        reason.unwrap_or(&format!(
-            "Marked vaccination entered in error: {}",
-            changed.vaccine
-        )),
-    )?;
+    let mut journal_body = format!(
+        "Marked vaccination entered in error: {} on {} ({})",
+        changed.vaccine, changed.date, changed.id
+    );
+    if let Some(reason) = changed.entered_in_error_reason.as_deref() {
+        journal_body.push_str(&format!("\n\nReason: {reason}"));
+    }
+    persist_with_journal(&state, &journal_body)?;
     println!("Marked vaccination entered in error: {}", changed.id);
     Ok(changed)
 }
