@@ -239,13 +239,14 @@ pub fn add(input: FamilyHistoryInput) -> Result<FamilyHistoryEntry> {
 
     let mut state = load()?;
     state.family_history.push(entry.clone());
-    persist_with_journal(
-        &state,
-        input.note.as_deref().unwrap_or(&format!(
-            "Recorded family history: {} - {}",
-            entry.relationship, entry.condition
-        )),
-    )?;
+    let mut journal_body = format!(
+        "Recorded family history: {} - {} ({})",
+        entry.relationship, entry.condition, entry.id
+    );
+    if let Some(note) = entry.note.as_deref() {
+        journal_body.push_str(&format!("\n\nNote: {note}"));
+    }
+    persist_with_journal(&state, &journal_body)?;
     println!("Recorded family history: {}", entry.id);
     Ok(entry)
 }
@@ -259,18 +260,22 @@ pub fn entered_in_error(id: &str, reason: Option<&str>) -> Result<FamilyHistoryE
         .find(|entry| entry.id == id)
         .ok_or_else(|| anyhow::anyhow!("Family-history entry not found: {}", id))?;
 
+    if entry.status == FamilyHistoryStatus::EnteredInError {
+        anyhow::bail!("Family-history entry is already marked entered in error: {id}");
+    }
     entry.status = FamilyHistoryStatus::EnteredInError;
     entry.entered_in_error_at = Some(Utc::now().to_rfc3339());
     entry.entered_in_error_reason = reason.and_then(cleaned_str);
     let changed = entry.clone();
 
-    persist_with_journal(
-        &state,
-        reason.unwrap_or(&format!(
-            "Marked family history entered in error: {} - {}",
-            changed.relationship, changed.condition
-        )),
-    )?;
+    let mut journal_body = format!(
+        "Marked family history entered in error: {} - {} ({})",
+        changed.relationship, changed.condition, changed.id
+    );
+    if let Some(reason) = changed.entered_in_error_reason.as_deref() {
+        journal_body.push_str(&format!("\n\nReason: {reason}"));
+    }
+    persist_with_journal(&state, &journal_body)?;
     println!("Marked family history entered in error: {}", changed.id);
     Ok(changed)
 }

@@ -331,8 +331,8 @@ pub fn add(input: AcquisitionInput) -> Result<Acquisition> {
     persist_with_journal(
         &state,
         &format!(
-            "Sent record request to {} ({})",
-            acquisition.controller, acquisition.right_invoked
+            "Sent record request {} to {} ({})",
+            acquisition.id, acquisition.controller, acquisition.right_invoked
         ),
     )?;
     println!("Recorded acquisition: {}", acquisition.id);

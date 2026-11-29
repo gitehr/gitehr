@@ -33,7 +33,9 @@ The optional `--source-type` (`self-reported`, `clinician-asserted`, `portal-ext
 gitehr allergies inactive <id> [--reason <text>]
 ```
 
-Marks an allergy inactive without deleting it.
+Marks an allergy inactive without deleting it. An allergy that is already inactive is refused, so its original `inactive_at` and `inactive_reason` are kept.
+
+The journal entry for each mutation names the allergy and its id, followed by any non-blank `--note` or `--reason` as a `Note:` or `Reason:` line.
 
 Example:
 

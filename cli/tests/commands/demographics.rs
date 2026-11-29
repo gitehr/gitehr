@@ -56,9 +56,10 @@ fn demographics_update_writes_state_and_journal_entry() -> Result<()> {
 
     let entries = parsed_entries()?;
     assert_eq!(entries.len(), 1);
+    // The note adds to the generated narrative rather than replacing it.
     assert_eq!(
         entries[0].content,
-        "Updated patient demographics from registration form."
+        "Updated demographics: Alex Smith (title, full name, preferred name, date of birth, NHS number)\n\nNote: Updated patient demographics from registration form."
     );
 
     Ok(())
@@ -155,5 +156,39 @@ fn demographics_update_refuses_uncommitted_state_changes() -> Result<()> {
         "---\nfull_name: Hand edited\n---\n"
     );
 
+    Ok(())
+}
+
+#[test]
+#[serial]
+fn demographics_update_ignores_a_blank_note() -> Result<()> {
+    let _temp_dir = setup_with_git()?;
+
+    update(DemographicsUpdate {
+        address: Some("1 High Street".to_string()),
+        note: Some("   ".to_string()),
+        ..DemographicsUpdate::default()
+    })?;
+
+    let entries = parsed_entries()?;
+    assert_eq!(entries[0].content, "Updated demographics (address)");
+    Ok(())
+}
+
+#[test]
+#[serial]
+fn demographics_update_with_only_blank_fields_writes_nothing() -> Result<()> {
+    let _temp_dir = setup_with_git()?;
+
+    let error = update(DemographicsUpdate {
+        title: Some("  ".to_string()),
+        note: Some("Nothing actually changed".to_string()),
+        ..DemographicsUpdate::default()
+    })
+    .unwrap_err()
+    .to_string();
+
+    assert!(error.contains("No demographic fields supplied"), "{error}");
+    assert!(parsed_entries()?.is_empty());
     Ok(())
 }

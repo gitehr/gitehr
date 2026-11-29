@@ -105,7 +105,10 @@ dirty state file (an untracked, unmodified scaffold template is accepted) and
 restores the prior file and index state if writing or committing fails.
 
 `entered-in-error` never deletes an entry. It changes the current state row and
-writes a journal entry, preserving prior belief in Git history.
+writes a journal entry, preserving prior belief in Git history. An entry
+already marked `entered-in-error` is refused rather than having its correction
+metadata overwritten. Journal entries name the relationship, condition and id,
+followed by any non-blank `--note` or `--reason` as a `Note:` or `Reason:` line.
 
 All subcommands run against the subject repository resolved from the current
 directory, like the other typed-state commands. A relative `--fhir-json` path is

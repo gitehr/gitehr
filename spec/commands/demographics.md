@@ -48,7 +48,7 @@ Updates the current demographic summary.
 | `--date-of-birth <date>` | Date of birth in `YYYY-MM-DD` format |
 | `--nhs-number <number>` | NHS number as display text |
 | `--identifier <type:value>` | Additional identifier; repeatable |
-| `--note <text>` | Optional journal narrative for the state change |
+| `--note <text>` | Optional note, appended to the journal entry after the generated summary |
 
 Behavior:
 
@@ -60,7 +60,8 @@ Behavior:
   staged work untouched. Refuses a dirty `state/demographics.md` (an untracked,
   unmodified scaffold template is accepted) and restores the prior file and
   index state if writing or committing fails.
-- Ignores blank values, so a field cannot be cleared with this command.
+- Ignores blank values, so a field cannot be cleared with this command. An update in which every supplied field is blank is refused as `No demographic fields supplied`, and writes nothing.
+- The journal entry names the subject and the fields changed, for example `Updated demographics: Alex Smith (full name, date of birth)`; a non-blank `--note` follows as a `Note:` line.
 - `--nhs-number` also upserts the `NHS` identifier; `--identifier` replaces an
   existing identifier whose type matches case-insensitively, otherwise appends.
 - The human-readable `show` output omits `title` and `address`; `--json`

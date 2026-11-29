@@ -125,17 +125,11 @@ pub fn load() -> Result<Demographics> {
 
 pub fn update(update: DemographicsUpdate) -> Result<Demographics> {
     typed_state::ensure_gitehr_repository()?;
-    let note = update.note.clone();
-    if update.title.is_none()
-        && update.full_name.is_none()
-        && update.preferred_name.is_none()
-        && update.address.is_none()
-        && update.date_of_birth.is_none()
-        && update.nhs_number.is_none()
-        && update.identifiers.is_empty()
-    {
+    let fields = supplied_fields(&update);
+    if fields.is_empty() {
         anyhow::bail!("No demographic fields supplied");
     }
+    let note = cleaned(update.note.clone());
 
     if let Some(date) = update.date_of_birth.as_deref() {
         NaiveDate::parse_from_str(date, "%Y-%m-%d")
@@ -144,9 +138,16 @@ pub fn update(update: DemographicsUpdate) -> Result<Demographics> {
 
     let mut demographics = load()?;
     apply(update, &mut demographics);
-    let body = note.unwrap_or_else(|| {
-        state_change_body("Updated demographics", demographics.full_name.as_deref())
-    });
+    // The narrative always says what changed; a note adds to it, never
+    // replaces it.
+    let mut body = format!(
+        "{} ({})",
+        state_change_body("Updated demographics", demographics.full_name.as_deref()),
+        fields.join(", ")
+    );
+    if let Some(note) = note {
+        body.push_str(&format!("\n\nNote: {note}"));
+    }
     typed_state::write_with_journal(STATE_FILE, &demographics, &body, PRISTINE_STATE_FILES)?;
     println!("Updated demographics");
     Ok(demographics)
@@ -207,6 +208,29 @@ fn upsert_identifier(identifiers: &mut Vec<Identifier>, identifier: Identifier) 
     } else {
         identifiers.push(identifier);
     }
+}
+
+/// The fields an update would actually change. Blank values are ignored by
+/// [`apply`], so they are not counted.
+fn supplied_fields(update: &DemographicsUpdate) -> Vec<&'static str> {
+    let present = |value: &Option<String>| value.as_deref().is_some_and(|v| !v.trim().is_empty());
+    let mut fields = Vec::new();
+    for (value, name) in [
+        (&update.title, "title"),
+        (&update.full_name, "full name"),
+        (&update.preferred_name, "preferred name"),
+        (&update.address, "address"),
+        (&update.date_of_birth, "date of birth"),
+        (&update.nhs_number, "NHS number"),
+    ] {
+        if present(value) {
+            fields.push(name);
+        }
+    }
+    if !update.identifiers.is_empty() {
+        fields.push("identifiers");
+    }
+    fields
 }
 
 fn cleaned(value: Option<String>) -> Option<String> {
