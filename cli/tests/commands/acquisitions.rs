@@ -61,11 +61,10 @@ fn acquisition_add_writes_sent_state_and_journal_entry() -> Result<()> {
 
     let entries = parsed_entries()?;
     assert_eq!(entries.len(), 1);
-    assert!(
-        entries[0]
-            .content
-            .contains("Sent record request to York Teaching Hospitals NHS Trust")
-    );
+    assert!(entries[0].content.contains(&format!(
+        "Sent record request {} to York Teaching Hospitals NHS Trust",
+        acquisition.id
+    )));
 
     Ok(())
 }

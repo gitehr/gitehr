@@ -32,12 +32,13 @@ Options:
 - `--date-of-birth <YYYY-MM-DD>`
 - `--nhs-number <number>`
 - `--identifier <type:value>` repeatable
-- `--note <text>` optional journal narrative
+- `--note <text>` optional note, added to the journal entry after the generated summary of what changed (it never replaces that summary)
 
 Only the fields you supply change; blank values are ignored, so a field cannot
 be cleared with this command. `--nhs-number` also sets the `NHS` identifier, and
 an `--identifier` replaces any existing identifier of the same type (matched
-case-insensitively).
+case-insensitively). If every value you supply is blank, the command fails with
+`No demographic fields supplied` and writes nothing.
 
 Example:
 
