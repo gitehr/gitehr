@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use anyhow::{Context, Result};
-use chrono::{NaiveDate, Utc};
+use chrono::Utc;
 use clap::Subcommand;
 use serde::{Deserialize, Serialize};
 use serde_json::Value as JsonValue;
@@ -226,8 +226,7 @@ pub fn list(include_entered_in_error: bool) -> Result<Vec<Vaccination>> {
 pub fn add(input: VaccinationInput) -> Result<Vaccination> {
     typed_state::ensure_gitehr_repository()?;
     let vaccine = require_text(&input.vaccine, "--vaccine")?;
-    NaiveDate::parse_from_str(&input.date, "%Y-%m-%d")
-        .map_err(|_| anyhow::anyhow!("--date must use YYYY-MM-DD format"))?;
+    typed_state::validate_date(&input.date, "--date")?;
     let target_disease = input
         .target_disease
         .iter()

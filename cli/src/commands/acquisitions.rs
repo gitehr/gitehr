@@ -287,7 +287,7 @@ pub fn add(input: AcquisitionInput) -> Result<Acquisition> {
     typed_state::ensure_gitehr_repository()?;
     let controller = require_text(&input.controller, "--controller")?;
     let right_invoked = require_text(&input.right_invoked, "--right")?;
-    parse_date(&input.date_sent, "--date-sent")?;
+    typed_state::validate_date(&input.date_sent, "--date-sent")?;
     let identifiers_provided = input
         .identifiers_provided
         .iter()
@@ -353,10 +353,10 @@ pub fn update(input: AcquisitionUpdateInput) -> Result<Acquisition> {
         );
     }
     if let Some(ack_date) = input.ack_date.as_deref() {
-        parse_date(ack_date, "--ack-date")?;
+        typed_state::validate_date(ack_date, "--ack-date")?;
     }
     if let Some(due_date) = input.due_date.as_deref() {
-        parse_date(due_date, "--due-date")?;
+        typed_state::validate_date(due_date, "--due-date")?;
     }
 
     let mut state = load()?;
@@ -552,12 +552,6 @@ fn add_one_calendar_month(date: &str) -> Option<String> {
 
 fn persist_with_journal(state: &AcquisitionsState, journal_body: &str) -> Result<()> {
     typed_state::write_with_journal(STATE_FILE, state, journal_body, PRISTINE_STATE_FILES)
-}
-
-fn parse_date(value: &str, label: &str) -> Result<()> {
-    NaiveDate::parse_from_str(value, "%Y-%m-%d")
-        .map(|_| ())
-        .map_err(|_| anyhow::anyhow!("{} must use YYYY-MM-DD format", label))
 }
 
 fn require_text<'a>(value: &'a str, label: &str) -> Result<&'a str> {

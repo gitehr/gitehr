@@ -250,3 +250,19 @@ fn vaccination_entered_in_error_refuses_a_record_already_marked() -> Result<()> 
 
     Ok(())
 }
+
+/// A non-canonical date chrono would accept must not be stored verbatim (R43).
+#[test]
+#[serial]
+fn vaccination_add_rejects_noncanonical_dates() -> Result<()> {
+    let _temp_dir = setup_with_git()?;
+    for date in ["2026-6-30", " 2026-06-30", "+2026-06-30", "2026-06-30 "] {
+        let mut input = vaccination_input();
+        input.date = date.to_string();
+        let error = add(input).unwrap_err();
+        assert!(error.to_string().contains("YYYY-MM-DD"), "{date}: {error}");
+    }
+    assert!(list(true)?.is_empty());
+    assert!(parsed_entries()?.is_empty());
+    Ok(())
+}

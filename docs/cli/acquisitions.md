@@ -39,7 +39,7 @@ Under UK GDPR Article 12(3) the deadline runs from the controller *receiving* th
 | Option | Description |
 |---|---|
 | `--controller <name>` | Legal data controller the request was sent to (often not the treating site) |
-| `--date-sent <date>` | Date the request was sent, `YYYY-MM-DD` |
+| `--date-sent <date>` | Date the request was sent, `YYYY-MM-DD` (exact and zero-padded, as for every date flag here) |
 | `--site <name>` | Treating site, if different from the controller |
 | `--contact <address>` | Email/portal/postal address actually used |
 | `--context <text>` | What this request is chasing |

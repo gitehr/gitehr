@@ -54,7 +54,7 @@ Behavior:
 
 - Reads any existing `state/demographics.md`, updates only fields supplied on the
   command line, then writes the file back as YAML front matter.
-- Validates `--date-of-birth` is parseable as `YYYY-MM-DD`.
+- Validates that `--date-of-birth` is a valid calendar date in exact, zero-padded `YYYY-MM-DD` format; unpadded, signed or whitespace-padded values are refused.
 - Stages `state/demographics.md`, writes a journal entry describing the state
   change, and commits both together in an isolated commit, leaving unrelated
   staged work untouched. Refuses a dirty `state/demographics.md` (an untracked,

@@ -192,3 +192,21 @@ fn demographics_update_with_only_blank_fields_writes_nothing() -> Result<()> {
     assert!(parsed_entries()?.is_empty());
     Ok(())
 }
+
+/// A non-canonical date of birth chrono would accept must not be stored
+/// verbatim (R43).
+#[test]
+#[serial]
+fn demographics_update_rejects_noncanonical_date_of_birth() -> Result<()> {
+    let _temp_dir = setup_with_git()?;
+    for date in ["1970-1-1", " 1970-01-01", "+1970-01-01", "1970-01-01 "] {
+        let error = update(DemographicsUpdate {
+            date_of_birth: Some(date.to_string()),
+            ..DemographicsUpdate::default()
+        })
+        .unwrap_err();
+        assert!(error.to_string().contains("YYYY-MM-DD"), "{date}: {error}");
+    }
+    assert!(parsed_entries()?.is_empty());
+    Ok(())
+}

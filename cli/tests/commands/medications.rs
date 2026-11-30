@@ -488,3 +488,34 @@ fn medication_provenance_document_ref_pins_directory_manifest() -> Result<()> {
     assert!(document_ref.original_filename.is_none());
     Ok(())
 }
+
+/// Dates are stored verbatim, so a value chrono accepts but which is not the
+/// canonical `YYYY-MM-DD` form (unpadded, signed, padded with whitespace)
+/// must be refused rather than written into state (R43).
+#[test]
+#[serial]
+fn medication_rejects_noncanonical_dates_without_mutation() -> Result<()> {
+    let _temp_dir = setup_with_git()?;
+    let medication = add(medication_input())?;
+    let before = fs::read("state/medications.md")?;
+    for date in [
+        "2026-6-3",
+        "2026-06-3",
+        " 2026-06-03",
+        "2026-06-03 ",
+        "+2026-06-03",
+        "2026-02-29",
+    ] {
+        let mut input = medication_input();
+        input.started = Some(date.to_string());
+        let error = add(input).unwrap_err();
+        assert!(error.to_string().contains("YYYY-MM-DD"), "{date}: {error}");
+
+        let error = stop(&medication.id, Some(date), None).unwrap_err();
+        assert!(error.to_string().contains("YYYY-MM-DD"), "{date}: {error}");
+
+        assert_eq!(fs::read("state/medications.md")?, before);
+        assert_eq!(parsed_entries()?.len(), 1);
+    }
+    Ok(())
+}
