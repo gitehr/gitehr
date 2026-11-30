@@ -261,12 +261,9 @@ pub fn add(input: MedicationInput) -> Result<Medication> {
 
 pub fn stop(id: &str, date: Option<&str>, reason: Option<&str>) -> Result<Medication> {
     typed_state::ensure_gitehr_repository()?;
-    let stopped_date = match date {
-        Some(date) => {
-            typed_state::validate_date(date, "--date")?;
-            date.to_string()
-        }
-        None => Utc::now().format("%Y-%m-%d").to_string(),
+    let stopped = match date {
+        Some(date) => typed_state::validate_date(date, "--date")?,
+        None => Utc::now().date_naive(),
     };
 
     let mut state = load()?;
@@ -282,14 +279,13 @@ pub fn stop(id: &str, date: Option<&str>, reason: Option<&str>) -> Result<Medica
     if let Some(started) = medication.started.as_deref() {
         let started = NaiveDate::parse_from_str(started, "%Y-%m-%d")
             .map_err(|_| anyhow::anyhow!("Stored medication start date is invalid: {started}"))?;
-        let stopped = NaiveDate::parse_from_str(&stopped_date, "%Y-%m-%d")?;
         if stopped < started {
             anyhow::bail!("--date must not be before the medication start date");
         }
     }
 
     medication.status = MedicationStatus::Stopped;
-    medication.stopped = Some(stopped_date);
+    medication.stopped = Some(stopped.format("%Y-%m-%d").to_string());
     medication.stopped_reason = reason.and_then(cleaned_str);
     let changed = medication.clone();
 

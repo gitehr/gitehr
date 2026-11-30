@@ -396,12 +396,9 @@ pub fn add(input: ConditionInput) -> Result<Condition> {
 
 pub fn resolve(id: &str, date: Option<&str>, reason: Option<&str>) -> Result<Condition> {
     typed_state::ensure_gitehr_repository()?;
-    let abatement_date = match date {
-        Some(date) => {
-            typed_state::validate_date(date, "--date")?;
-            date.to_string()
-        }
-        None => Utc::now().format("%Y-%m-%d").to_string(),
+    let abatement = match date {
+        Some(date) => typed_state::validate_date(date, "--date")?,
+        None => Utc::now().date_naive(),
     };
 
     let mut state = load()?;
@@ -425,15 +422,13 @@ pub fn resolve(id: &str, date: Option<&str>, reason: Option<&str>) -> Result<Con
     }
     if let Some(onset) = condition.onset.as_deref()
         && let Ok(onset) = NaiveDate::parse_from_str(onset, "%Y-%m-%d")
+        && abatement < onset
     {
-        let abatement = NaiveDate::parse_from_str(&abatement_date, "%Y-%m-%d")?;
-        if abatement < onset {
-            anyhow::bail!("--date must not be before the condition onset date");
-        }
+        anyhow::bail!("--date must not be before the condition onset date");
     }
 
     condition.clinical_status = ClinicalStatus::Resolved;
-    condition.abatement = Some(abatement_date);
+    condition.abatement = Some(abatement.format("%Y-%m-%d").to_string());
     condition.abatement_reason = reason.and_then(cleaned_str);
     let changed = condition.clone();
 
