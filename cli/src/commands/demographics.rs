@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use anyhow::Result;
-use chrono::NaiveDate;
 use clap::Subcommand;
 use serde::{Deserialize, Serialize};
 
@@ -132,8 +131,7 @@ pub fn update(update: DemographicsUpdate) -> Result<Demographics> {
     let note = cleaned(update.note.clone());
 
     if let Some(date) = update.date_of_birth.as_deref() {
-        NaiveDate::parse_from_str(date, "%Y-%m-%d")
-            .map_err(|_| anyhow::anyhow!("--date-of-birth must use YYYY-MM-DD format"))?;
+        typed_state::validate_date(date, "--date-of-birth")?;
     }
 
     let mut demographics = load()?;

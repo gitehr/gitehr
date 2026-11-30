@@ -32,7 +32,7 @@ Common options:
 | Option | Description |
 |---|---|
 | `--vaccine <name>` | Vaccine or immunisation display name |
-| `--date <YYYY-MM-DD>` | Administration date |
+| `--date <YYYY-MM-DD>` | Administration date, as a valid calendar date in exact, zero-padded `YYYY-MM-DD` format |
 | `--dose-sequence <n>` | Dose sequence number |
 | `--target-disease <text>` | Target disease; repeatable |
 | `--site <text>` | Anatomical site, e.g. `left deltoid` |

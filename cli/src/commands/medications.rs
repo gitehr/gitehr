@@ -149,7 +149,7 @@ pub fn run(command: MedicationCommands) -> Result<()> {
             if json {
                 println!("{}", serde_json::to_string_pretty(&medications)?);
             } else {
-                print_human(&medications);
+                print_human(&medications, all);
             }
             Ok(())
         }
@@ -215,7 +215,7 @@ pub fn add(input: MedicationInput) -> Result<Medication> {
     typed_state::ensure_gitehr_repository()?;
     let name = require_text(&input.name, "--name")?;
     if let Some(started) = input.started.as_deref() {
-        validate_date(started, "--started")?;
+        typed_state::validate_date(started, "--started")?;
     }
 
     let now = Utc::now();
@@ -263,7 +263,7 @@ pub fn stop(id: &str, date: Option<&str>, reason: Option<&str>) -> Result<Medica
     typed_state::ensure_gitehr_repository()?;
     let stopped_date = match date {
         Some(date) => {
-            validate_date(date, "--date")?;
+            typed_state::validate_date(date, "--date")?;
             date.to_string()
         }
         None => Utc::now().format("%Y-%m-%d").to_string(),
@@ -311,12 +311,6 @@ fn persist_with_journal(state: &MedicationsState, journal_body: &str) -> Result<
     typed_state::write_with_journal(STATE_FILE, state, journal_body, PRISTINE_STATE_FILES)
 }
 
-fn validate_date(value: &str, label: &str) -> Result<()> {
-    NaiveDate::parse_from_str(value, "%Y-%m-%d")
-        .map_err(|_| anyhow::anyhow!("{} must use YYYY-MM-DD format", label))?;
-    Ok(())
-}
-
 fn require_text<'a>(value: &'a str, label: &str) -> Result<&'a str> {
     let trimmed = value.trim();
     if trimmed.is_empty() {
@@ -330,9 +324,13 @@ fn cleaned_str(value: &str) -> Option<String> {
     (!trimmed.is_empty()).then(|| trimmed.to_string())
 }
 
-fn print_human(medications: &[Medication]) {
+fn print_human(medications: &[Medication], include_stopped: bool) {
     if medications.is_empty() {
-        println!("No active medications recorded.");
+        if include_stopped {
+            println!("No medications recorded.");
+        } else {
+            println!("No active medications recorded.");
+        }
         return;
     }
 

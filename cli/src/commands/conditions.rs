@@ -398,7 +398,7 @@ pub fn resolve(id: &str, date: Option<&str>, reason: Option<&str>) -> Result<Con
     typed_state::ensure_gitehr_repository()?;
     let abatement_date = match date {
         Some(date) => {
-            validate_date(date, "--date")?;
+            typed_state::validate_date(date, "--date")?;
             date.to_string()
         }
         None => Utc::now().format("%Y-%m-%d").to_string(),
@@ -463,15 +463,6 @@ pub fn show(id: &str) -> Result<Condition> {
 
 fn persist_with_journal(state: &ConditionsState, journal_body: &str) -> Result<()> {
     typed_state::write_with_journal(STATE_FILE, state, journal_body, PRISTINE_STATE_FILES)
-}
-
-fn validate_date(value: &str, label: &str) -> Result<()> {
-    let date = NaiveDate::parse_from_str(value, "%Y-%m-%d")
-        .map_err(|_| anyhow::anyhow!("{} must use YYYY-MM-DD format", label))?;
-    if value.len() != 10 || date.format("%Y-%m-%d").to_string() != value {
-        anyhow::bail!("{} must use YYYY-MM-DD format", label);
-    }
-    Ok(())
 }
 
 fn require_text<'a>(value: &'a str, label: &str) -> Result<&'a str> {

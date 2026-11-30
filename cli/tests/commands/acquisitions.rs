@@ -319,3 +319,33 @@ fn acquisition_mutations_commit_state_with_journal_entry() -> Result<()> {
 
     Ok(())
 }
+
+/// A non-canonical date chrono would accept must not be stored verbatim (R43).
+#[test]
+#[serial]
+fn acquisition_rejects_noncanonical_dates() -> Result<()> {
+    let _temp_dir = setup_with_git()?;
+    let mut input = sample_input();
+    input.date_sent = "2026-7-10".to_string();
+    assert!(add(input).unwrap_err().to_string().contains("YYYY-MM-DD"));
+
+    let acquisition = add(sample_input())?;
+    for date in ["2026-7-29", " 2026-07-29", "+2026-07-29"] {
+        let error = update(AcquisitionUpdateInput {
+            id: acquisition.id.clone(),
+            ack_date: Some(date.to_string()),
+            ..Default::default()
+        })
+        .unwrap_err();
+        assert!(error.to_string().contains("YYYY-MM-DD"), "{date}: {error}");
+        let error = update(AcquisitionUpdateInput {
+            id: acquisition.id.clone(),
+            due_date: Some(date.to_string()),
+            ..Default::default()
+        })
+        .unwrap_err();
+        assert!(error.to_string().contains("YYYY-MM-DD"), "{date}: {error}");
+    }
+    assert_eq!(parsed_entries()?.len(), 1);
+    Ok(())
+}

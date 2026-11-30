@@ -16,6 +16,19 @@ pub fn ensure_gitehr_repository() -> Result<()> {
     Ok(())
 }
 
+/// Validates a calendar date given as exactly `YYYY-MM-DD`.
+///
+/// `NaiveDate::parse_from_str` alone also accepts unpadded (`2026-1-5`),
+/// signed (`+2026-01-05`) and whitespace-padded values, which would then be
+/// stored verbatim. Typed state keeps the raw string, so only the canonical
+/// form is accepted: it sorts lexically and maps directly to FHIR `date`.
+pub fn validate_date(value: &str, label: &str) -> Result<chrono::NaiveDate> {
+    chrono::NaiveDate::parse_from_str(value, "%Y-%m-%d")
+        .ok()
+        .filter(|date| date.format("%Y-%m-%d").to_string() == value)
+        .ok_or_else(|| anyhow::anyhow!("{label} must use YYYY-MM-DD format"))
+}
+
 pub fn state_path(filename: &str) -> PathBuf {
     PathBuf::from("state").join(filename)
 }
