@@ -102,7 +102,7 @@ gitehr observations show <id> [--json]
 
 `correct` never deletes an observation entry. It replaces `value` (and, if given, `unit`), records the previous value/unit and an optional reason, sets `status` to `corrected`, and writes a journal entry with complete before/after YAML snapshots, preserving prior belief in Git history and the journal. The value and any supplied unit must not be blank, and the correction must change the value or unit. An observation that is already `corrected`, `cancelled`, or `entered-in-error`, or has any non-null `previous_value`, `previous_unit`, `previous_interpretation`, or `correction_reason`, cannot be corrected, so existing correction history cannot be overwritten even if its status was changed externally. The old interpretation is preserved as `previous_interpretation` and `interpretation` is cleared, not recalculated. Measurement time and original recording metadata are unchanged.
 
-`show` finds an observation by id across every status, not only current ones, and prints its full recorded detail.
+`show` finds an observation by id across every status, not only current ones, and prints its recorded fields, including its `provenance` block when present. Unrecognised YAML fields appear only in the `--json` output.
 
 Mutation commits contain only `state/observations.md` and the generated journal entry, leaving unrelated staged work untouched. A mutation refuses a dirty observation state file and restores the prior file and index state if writing or committing fails.
 

@@ -569,4 +569,7 @@ fn print_show(observation: &Observation) {
     if let Some(note) = observation.note.as_deref() {
         println!("note: {note}");
     }
+    if let Some(provenance) = &observation.provenance {
+        provenance.print_human();
+    }
 }

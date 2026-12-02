@@ -96,7 +96,7 @@ gitehr conditions show <id> [--json]
 
 `resolve` never deletes a condition entry. It sets `clinical_status` to `resolved`, records abatement details, and writes a journal entry, preserving prior belief in Git history. `--date` defaults to today (UTC), must be a valid calendar date in exact, zero-padded `YYYY-MM-DD` format when given, and cannot precede the stored `onset` when that parses as a `YYYY-MM-DD` date. Repeated resolution is rejected so the original abatement date and reason cannot be overwritten. Resolving a condition with `verification_status` of `refuted` or `entered-in-error` is also rejected.
 
-`show` finds a condition by id across every status, not only current ones, and prints its full recorded detail.
+`show` finds a condition by id across every status, not only current ones, and prints its recorded fields, including its `provenance` block when present. Unrecognised YAML fields appear only in the `--json` output.
 
 Mutation commits contain only `state/conditions.md` and the generated journal entry, leaving unrelated staged work untouched. A mutation refuses a dirty condition state file and restores the prior file and index state if writing or committing fails.
 

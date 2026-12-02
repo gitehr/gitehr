@@ -52,7 +52,7 @@ Corrects a previously recorded observation without deleting it. Records the prio
 gitehr observations show <id> [--json]
 ```
 
-Shows a single observation by id, searching all observations regardless of status.
+Shows a single observation by id, searching all observations regardless of status. The human view lists recorded fields, ending with an indented `provenance:` block (source type, detail, acquisition id, Document path and SHA-256, evidence level and confidence) when the record has one, so a documented fact can be told apart from an inference. Unrecognised YAML fields appear only in `--json`.
 
 Example (use the ID printed by `add` in place of `OBS-ID`):
 
