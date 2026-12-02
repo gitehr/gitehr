@@ -35,3 +35,22 @@ Decide whether the enduring model should retain the conservative `date_sent` def
 The genesis journal entry was removed deliberately in `0f1bdd0` ("Removed genesis entry creation on gitehr init.", 2026-06-19). `spec/spec.md` and `docs/cli/developer-workflow.md` still describe it.
 
 Decide whether `store init` should make an initial commit of the scaffold, and whether that commit carries a genesis entry (and later the R70 genesis seed). The decision must cover the Git identity needed at init, existing repositories whose scaffold was never committed, and how the typed-state "pristine template" acceptance changes once templates are tracked. Then align `spec/spec.md` and the developer-workflow doc.
+
+## Q4 - Where typed-state provenance is displayed
+
+**Blocks:** [R43](roadmap.md#r43-keep-command-documentation-aligned-with-runtime-behaviour), [R63](roadmap.md#r63-complete-the-five-screen-clinical-gui-mvp)
+
+The conditions, observations and medications specs say consumers must display provenance, so a documented fact can be told apart from an inference. `conditions show` and `observations show` now print it. Medications, allergies, vaccinations and family history record the same provenance block but have no `show` view and leave it out of their `list` rows, so it is visible only through `--json` or the state file. The GUI state cards do not show it either.
+
+Decide how provenance reaches a human reader: a `show` view for each typed-state family, a compact marker on `list` rows (for example `[sar, documented]`), both, or another form. Decide the same for the GUI, including how an inference is visually distinguished from a documented fact.
+
+## Q5 - Typed-state lifecycle dates
+
+**Blocks:** [R43](roadmap.md#r43-keep-command-documentation-aligned-with-runtime-behaviour)
+
+Two related gaps, both verified 2026-12-02:
+
+- `conditions add --status resolved` records a resolved condition with no `abatement` date, and `conditions resolve` refuses it as already resolved, so that date can never be recorded. `add` could take a resolution date, or `resolve` could fill a missing date on an already-resolved condition.
+- No typed-state date option rejects a future date: `medications add --started` and `stop --date`, `conditions resolve --date`, `vaccinations add --date` and `demographics set --date-of-birth` all accept one. Some may be legitimate (a planned stop date); a future date of birth or vaccination date is not.
+
+Decide the rule for each date field: past or today only, future allowed, or allowed with a warning.
