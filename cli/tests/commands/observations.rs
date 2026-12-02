@@ -875,5 +875,30 @@ fn observation_add_records_provenance_only_when_supplied() -> Result<()> {
     let found = show(&sourced.id)?;
     assert_eq!(found.provenance, sourced.provenance);
     assert_eq!(found.provenance.as_ref().unwrap().confidence, None);
+
+    // The human view must show provenance, so a documented fact can be told
+    // apart from an inference without reaching for --json.
+    let shown = |id: &str| -> Result<String> {
+        let output = Command::new(env!("CARGO_BIN_EXE_gitehr"))
+            .args(["observations", "show", id])
+            .output()?;
+        anyhow::ensure!(output.status.success());
+        Ok(String::from_utf8(output.stdout)?)
+    };
+    let text = shown(&sourced.id)?;
+    for line in [
+        "provenance:",
+        "  source_type: sar",
+        "  source_detail: Example GP Practice",
+        "  acquired_via: ACQ-1",
+        "  evidence_level: documented",
+    ] {
+        assert!(
+            text.lines().any(|shown| shown == line),
+            "missing {line:?} in {text}"
+        );
+    }
+    assert!(!text.contains("confidence"));
+    assert!(!shown(&plain.id)?.contains("provenance"));
     Ok(())
 }

@@ -536,4 +536,7 @@ fn print_show(condition: &Condition) {
     if let Some(note) = condition.note.as_deref() {
         println!("note: {note}");
     }
+    if let Some(provenance) = &condition.provenance {
+        provenance.print_human();
+    }
 }

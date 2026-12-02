@@ -385,6 +385,42 @@ impl Provenance {
         };
         Ok((provenance != Provenance::default()).then_some(provenance))
     }
+
+    /// Prints the block for a human `show` view, indented under a
+    /// `provenance:` heading. Consumers must display provenance so a documented
+    /// fact can be told apart from an inference, so no field is left out.
+    pub fn print_human(&self) {
+        println!("provenance:");
+        if let Some(source_type) = self.source_type {
+            println!("  source_type: {}", value_name(&source_type));
+        }
+        if let Some(detail) = self.source_detail.as_deref() {
+            println!("  source_detail: {detail}");
+        }
+        if let Some(acquired_via) = self.acquired_via.as_deref() {
+            println!("  acquired_via: {acquired_via}");
+        }
+        if let Some(document_ref) = &self.document_ref {
+            println!(
+                "  document_ref: {} (sha256 {})",
+                document_ref.path, document_ref.sha256
+            );
+        }
+        if let Some(evidence_level) = self.evidence_level {
+            println!("  evidence_level: {}", value_name(&evidence_level));
+        }
+        if let Some(confidence) = self.confidence {
+            println!("  confidence: {}", value_name(&confidence));
+        }
+    }
+}
+
+/// The stored (serde) spelling of a unit enum variant, e.g. `self-reported`.
+fn value_name<T: Serialize>(value: &T) -> String {
+    serde_json::to_value(value)
+        .ok()
+        .and_then(|value| value.as_str().map(str::to_string))
+        .unwrap_or_default()
 }
 
 #[cfg(test)]

@@ -46,7 +46,7 @@ Marks a condition resolved without deleting it. `--date` defaults to today (UTC)
 gitehr conditions show <id> [--json]
 ```
 
-Shows a single condition by id, searching all conditions regardless of status.
+Shows a single condition by id, searching all conditions regardless of status. The human view lists recorded fields, ending with an indented `provenance:` block (source type, detail, acquisition id, Document path and SHA-256, evidence level and confidence) when the record has one, so a documented fact can be told apart from an inference. Unrecognised YAML fields appear only in `--json`.
 
 Example:
 
