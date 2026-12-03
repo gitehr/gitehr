@@ -293,12 +293,41 @@ pub fn load() -> Result<ObservationsState> {
     let state: ObservationsState = typed_state::read_front_matter(STATE_FILE)?;
     let mut ids = BTreeSet::new();
     for observation in &state.observations {
-        require_text(&observation.id, "Stored observation id")?;
+        let id = require_text(&observation.id, "Stored observation id")?;
+        if id != observation.id {
+            // `show` and `correct` match ids exactly, so a padded id could never be addressed.
+            anyhow::bail!(
+                "Stored observation id has leading or trailing whitespace: {:?}",
+                observation.id
+            );
+        }
         require_text(&observation.name, "Stored observation name")?;
         require_text(&observation.value, "Stored observation value")?;
         require_text(&observation.recorded_at, "Stored observation recorded_at")?;
-        if let Some(value) = observation.previous_value.as_deref() {
-            require_text(value, "Stored observation previous_value")?;
+        // A present-but-blank field would read as a recorded fact (an effective time,
+        // or correction history that blocks `correct`) while saying nothing.
+        for (value, label) in [
+            (&observation.effective_at, "Stored observation effective_at"),
+            (
+                &observation.previous_value,
+                "Stored observation previous_value",
+            ),
+            (
+                &observation.previous_unit,
+                "Stored observation previous_unit",
+            ),
+            (
+                &observation.previous_interpretation,
+                "Stored observation previous_interpretation",
+            ),
+            (
+                &observation.correction_reason,
+                "Stored observation correction_reason",
+            ),
+        ] {
+            if let Some(value) = value.as_deref() {
+                require_text(value, label)?;
+            }
         }
         if !ids.insert(&observation.id) {
             anyhow::bail!(

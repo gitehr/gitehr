@@ -16,7 +16,7 @@ State updates use atomic file replacement and preserve Unix mode bits. File-spec
 
 Use only one writer per patient worktree. There is no transaction-wide lock across reading state and committing changes, so concurrent writers can overwrite each other's updates. Rollback handles ordinary write/commit errors, not recovery after a process crash or power loss.
 
-All subcommands reject non-empty YAML without an `observations` array, malformed records, blank or whitespace-only stored IDs, names, values, recording timestamps, or non-null previous values, and duplicate IDs. Missing or empty state files and empty front matter are treated as empty state; invalid populated state is not silently treated as empty. Unrecognised YAML fields and the Markdown body are preserved on updates.
+All subcommands reject non-empty YAML without an `observations` array, malformed records, blank or whitespace-only stored IDs, names, values, or recording timestamps, a stored ID with leading or trailing whitespace (which `show` and `correct` could never match), a present but blank `effective_at`, `previous_value`, `previous_unit`, `previous_interpretation`, or `correction_reason`, and duplicate IDs. A null optional field is valid. Missing or empty state files and empty front matter are treated as empty state; invalid populated state is not silently treated as empty. Unrecognised YAML fields and the Markdown body are preserved on updates.
 
 ## gitehr observations list
 

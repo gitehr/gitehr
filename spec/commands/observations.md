@@ -14,7 +14,7 @@ An **observation** is a single recorded measurement or finding - a blood pressur
 
 New repositories include an empty `observations: []` template. Existing repositories need no migration: the first `add` creates the file if it is missing.
 
-All subcommands reject non-empty YAML without the `observations` array, malformed records, blank or whitespace-only stored IDs, names, values, recording timestamps, or non-null previous values, and duplicate IDs before filtering or mutation. Missing or empty state files and empty front matter are treated as empty state; invalid populated state is not silently treated as empty.
+All subcommands reject non-empty YAML without the `observations` array, malformed records, blank or whitespace-only stored IDs, names, values, or recording timestamps, a stored ID with leading or trailing whitespace, a non-null but blank `effective_at`, `previous_value`, `previous_unit`, `previous_interpretation`, or `correction_reason`, and duplicate IDs before filtering or mutation. A blank correction-history field would otherwise block `correct` while recording nothing. Missing or empty state files and empty front matter are treated as empty state; invalid populated state is not silently treated as empty.
 
 Updates atomically replace the state file and preserve Unix mode bits. File-specific ACLs, extended attributes, and Windows file attributes are not preserved. Configure required ACLs on the `state/` directory so replacement files inherit them; other per-file metadata is unsupported.
 
