@@ -13,6 +13,11 @@ if the commit fails.
 
 The relative's name is not recorded.
 
+If a stored family-history id is blank, has leading or trailing whitespace, or
+is used twice (for example after a hand edit), every subcommand refuses the file
+rather than risk changing the wrong record. Fix the id in
+`state/family-history.md` and retry.
+
 ## gitehr family-history list
 
 ```bash

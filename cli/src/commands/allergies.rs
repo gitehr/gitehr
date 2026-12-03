@@ -153,7 +153,13 @@ pub fn run(command: AllergyCommands) -> Result<()> {
 }
 
 pub fn load() -> Result<AllergiesState> {
-    typed_state::read_front_matter(STATE_FILE)
+    let state: AllergiesState = typed_state::read_front_matter(STATE_FILE)?;
+    typed_state::validate_record_ids(
+        state.allergies.iter().map(|record| record.id.as_str()),
+        "allergy",
+        STATE_FILE,
+    )?;
+    Ok(state)
 }
 
 pub fn list(include_inactive: bool) -> Result<Vec<Allergy>> {

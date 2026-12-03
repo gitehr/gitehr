@@ -209,7 +209,13 @@ pub fn run(command: VaccinationCommands) -> Result<()> {
 }
 
 pub fn load() -> Result<VaccinationsState> {
-    typed_state::read_front_matter(STATE_FILE)
+    let state: VaccinationsState = typed_state::read_front_matter(STATE_FILE)?;
+    typed_state::validate_record_ids(
+        state.vaccinations.iter().map(|record| record.id.as_str()),
+        "vaccination",
+        STATE_FILE,
+    )?;
+    Ok(state)
 }
 
 pub fn list(include_entered_in_error: bool) -> Result<Vec<Vaccination>> {

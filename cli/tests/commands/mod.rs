@@ -40,3 +40,28 @@ pub fn fail_later_commits() -> anyhow::Result<()> {
     }
     Ok(())
 }
+
+/// Give the record `second` the id of `first` in `state/<state_file>`, then
+/// check that `mutate_first` is refused and leaves the file untouched. With
+/// duplicate ids a mutation would otherwise change whichever copy comes first.
+pub fn assert_duplicate_ids_refused(
+    state_file: &str,
+    first: &str,
+    second: &str,
+    mutate_first: impl FnOnce() -> anyhow::Result<()>,
+) -> anyhow::Result<()> {
+    let path = format!("state/{state_file}");
+    let duplicated = std::fs::read_to_string(&path)?.replace(second, first);
+    std::fs::write(&path, &duplicated)?;
+
+    let error = mutate_first().expect_err("duplicate ids must be refused");
+    anyhow::ensure!(
+        error.to_string().contains("Duplicate"),
+        "unexpected error: {error}"
+    );
+    anyhow::ensure!(
+        std::fs::read_to_string(&path)? == duplicated,
+        "state changed"
+    );
+    Ok(())
+}

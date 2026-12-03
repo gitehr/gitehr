@@ -8,6 +8,8 @@ This is typed state for GUI/PHR display and automation. Each successful mutation
 
 State updates use atomic file replacement and preserve Unix mode bits. File-specific ACLs, extended attributes, and Windows file attributes are not preserved. Configure required ACLs on the `state/` directory so replacement files inherit them; other per-file metadata is unsupported.
 
+If a stored medication id is blank, has leading or trailing whitespace, or is used twice (for example after a hand edit), every subcommand refuses the file rather than risk changing the wrong record. Fix the id in `state/medications.md` and retry.
+
 ## gitehr medications list
 
 ```text

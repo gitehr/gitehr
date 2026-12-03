@@ -259,7 +259,13 @@ pub fn run(command: AcquisitionCommands) -> Result<()> {
 }
 
 pub fn load() -> Result<AcquisitionsState> {
-    typed_state::read_front_matter(STATE_FILE)
+    let state: AcquisitionsState = typed_state::read_front_matter(STATE_FILE)?;
+    typed_state::validate_record_ids(
+        state.acquisitions.iter().map(|record| record.id.as_str()),
+        "acquisition",
+        STATE_FILE,
+    )?;
+    Ok(state)
 }
 
 pub fn list(include_resolved: bool, overdue_only: bool) -> Result<Vec<Acquisition>> {
