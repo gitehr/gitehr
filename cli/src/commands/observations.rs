@@ -6,7 +6,7 @@ use chrono::Utc;
 use clap::{Subcommand, ValueEnum};
 use serde::{Deserialize, Serialize};
 use serde_yaml_ng::Value as YamlValue;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use uuid::Uuid;
 
 use super::typed_state::{Confidence, EvidenceLevel, Provenance, SourceType};
@@ -291,20 +291,39 @@ pub fn run(command: ObservationCommands) -> Result<()> {
 pub fn load() -> Result<ObservationsState> {
     typed_state::ensure_gitehr_repository()?;
     let state: ObservationsState = typed_state::read_front_matter(STATE_FILE)?;
-    let mut ids = BTreeSet::new();
+    typed_state::validate_record_ids(
+        state.observations.iter().map(|o| o.id.as_str()),
+        "observation",
+        STATE_FILE,
+    )?;
     for observation in &state.observations {
-        require_text(&observation.id, "Stored observation id")?;
         require_text(&observation.name, "Stored observation name")?;
         require_text(&observation.value, "Stored observation value")?;
         require_text(&observation.recorded_at, "Stored observation recorded_at")?;
-        if let Some(value) = observation.previous_value.as_deref() {
-            require_text(value, "Stored observation previous_value")?;
-        }
-        if !ids.insert(&observation.id) {
-            anyhow::bail!(
-                "Duplicate observation id in state/{STATE_FILE}: {}",
-                observation.id
-            );
+        // A present-but-blank field would read as a recorded fact (an effective time,
+        // or correction history that blocks `correct`) while saying nothing.
+        for (value, label) in [
+            (&observation.effective_at, "Stored observation effective_at"),
+            (
+                &observation.previous_value,
+                "Stored observation previous_value",
+            ),
+            (
+                &observation.previous_unit,
+                "Stored observation previous_unit",
+            ),
+            (
+                &observation.previous_interpretation,
+                "Stored observation previous_interpretation",
+            ),
+            (
+                &observation.correction_reason,
+                "Stored observation correction_reason",
+            ),
+        ] {
+            if let Some(value) = value.as_deref() {
+                require_text(value, label)?;
+            }
         }
     }
     Ok(state)

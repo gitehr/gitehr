@@ -9,6 +9,11 @@ state changed.
 
 All subcommands require the current directory to be a GitEHR repository.
 
+Every subcommand refuses a state file whose stored allergy ids are blank, have
+leading or trailing whitespace, or are duplicated, before listing or changing
+anything. Commands match ids exactly and change the first match, so such an id
+could never be addressed, or a command could change the wrong `allergies` entry.
+
 ### `gitehr allergies list [--json] [--all]`
 
 Lists active allergies by default. With `--all`, includes inactive entries.

@@ -349,3 +349,19 @@ fn acquisition_rejects_noncanonical_dates() -> Result<()> {
     assert_eq!(parsed_entries()?.len(), 1);
     Ok(())
 }
+
+#[test]
+#[serial]
+fn acquisition_mutations_refuse_duplicate_stored_ids() -> Result<()> {
+    let _temp_dir = setup_with_git()?;
+    let first = add(sample_input())?;
+    let second = add(sample_input())?;
+    super::assert_duplicate_ids_refused("acquisitions.md", &first.id, &second.id, || {
+        update(AcquisitionUpdateInput {
+            id: first.id.clone(),
+            status: Some(AcquisitionStatus::Acknowledged),
+            ..Default::default()
+        })
+        .map(|_| ())
+    })
+}

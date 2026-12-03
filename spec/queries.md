@@ -54,3 +54,11 @@ Two related gaps, both verified 2026-12-02:
 - No typed-state date option rejects a future date: `medications add --started` and `stop --date`, `conditions resolve --date`, `vaccinations add --date` and `demographics set --date-of-birth` all accept one. Some may be legitimate (a planned stop date); a future date of birth or vaccination date is not.
 
 Decide the rule for each date field: past or today only, future allowed, or allowed with a warning.
+
+## Q6 - Observations added with status `corrected`
+
+**Blocks:** [R43](roadmap.md#r43-keep-command-documentation-aligned-with-runtime-behaviour)
+
+`gitehr observations add --status corrected` records an observation whose status claims a correction, but with no `previous_value` or other correction history. `gitehr observations correct` refuses any `corrected` observation, so if the value on that record was itself mistyped it can never be corrected through the CLI. Verified 2026-12-03. This is the same shape as the resolved-at-add condition in [Q5](#q5-typed-state-lifecycle-dates): a record added in a terminal status cannot then pass through the lifecycle command, so the two are best decided together.
+
+A source record (for example a portal lab result) may genuinely carry FHIR status `corrected` without GitEHR holding the earlier value, so simply refusing the status on `add` could lose source fidelity. Decide whether `add` should refuse `corrected` (and perhaps `amended`), whether `correct` should accept a `corrected` record that has no correction history, or whether the source status should be held separately from GitEHR's own correction lifecycle.

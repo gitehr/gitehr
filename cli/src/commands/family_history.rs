@@ -182,7 +182,13 @@ pub fn run(command: FamilyHistoryCommands) -> Result<()> {
 }
 
 pub fn load() -> Result<FamilyHistoryState> {
-    typed_state::read_front_matter(STATE_FILE)
+    let state: FamilyHistoryState = typed_state::read_front_matter(STATE_FILE)?;
+    typed_state::validate_record_ids(
+        state.family_history.iter().map(|record| record.id.as_str()),
+        "family-history",
+        STATE_FILE,
+    )?;
+    Ok(state)
 }
 
 pub fn list(include_entered_in_error: bool) -> Result<Vec<FamilyHistoryEntry>> {

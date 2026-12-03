@@ -292,3 +292,14 @@ fn family_history_entered_in_error_refuses_an_entry_already_marked() -> Result<(
 
     Ok(())
 }
+
+#[test]
+#[serial]
+fn family_history_mutations_refuse_duplicate_stored_ids() -> Result<()> {
+    let _temp_dir = setup_with_git()?;
+    let first = add(family_history_input())?;
+    let second = add(family_history_input())?;
+    super::assert_duplicate_ids_refused("family-history.md", &first.id, &second.id, || {
+        entered_in_error(&first.id, None).map(|_| ())
+    })
+}

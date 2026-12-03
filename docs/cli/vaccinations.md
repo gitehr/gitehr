@@ -10,6 +10,11 @@ previous state if the commit fails.
 Use `gitehr immunisations` or `gitehr immunizations` as aliases if that spelling
 is more natural.
 
+If a stored vaccination id is blank, has leading or trailing whitespace, or is
+used twice (for example after a hand edit), every subcommand refuses the file
+rather than risk changing the wrong record. Fix the id in
+`state/vaccinations.md` and retry.
+
 ## gitehr vaccinations list
 
 ```bash

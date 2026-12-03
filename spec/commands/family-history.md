@@ -40,6 +40,12 @@ family_history:
 ---
 ```
 
+Every subcommand refuses a state file whose stored family-history ids are blank,
+have leading or trailing whitespace, or are duplicated, before listing or
+changing anything. Commands match ids exactly and change the first match, so
+such an id could never be addressed, or a command could change the wrong
+`family_history` entry.
+
 ## Fields
 
 - `id` - stable opaque GitEHR identifier, `FH-<timestamp>-<random>`.

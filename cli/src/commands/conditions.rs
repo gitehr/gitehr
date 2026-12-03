@@ -6,7 +6,7 @@ use chrono::{NaiveDate, Utc};
 use clap::{Subcommand, ValueEnum};
 use serde::{Deserialize, Serialize};
 use serde_yaml_ng::Value as YamlValue;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use uuid::Uuid;
 
 use super::typed_state::{Confidence, EvidenceLevel, Provenance, SourceType};
@@ -310,16 +310,13 @@ pub fn run(command: ConditionCommands) -> Result<()> {
 pub fn load() -> Result<ConditionsState> {
     typed_state::ensure_gitehr_repository()?;
     let state: ConditionsState = typed_state::read_front_matter(STATE_FILE)?;
-    let mut ids = BTreeSet::new();
+    typed_state::validate_record_ids(
+        state.conditions.iter().map(|c| c.id.as_str()),
+        "condition",
+        STATE_FILE,
+    )?;
     for condition in &state.conditions {
-        require_text(&condition.id, "Stored condition id")?;
         require_text(&condition.name, "Stored condition name")?;
-        if !ids.insert(&condition.id) {
-            anyhow::bail!(
-                "Duplicate condition id in state/{STATE_FILE}: {}",
-                condition.id
-            );
-        }
     }
     Ok(state)
 }

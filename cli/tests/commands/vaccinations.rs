@@ -266,3 +266,14 @@ fn vaccination_add_rejects_noncanonical_dates() -> Result<()> {
     assert!(parsed_entries()?.is_empty());
     Ok(())
 }
+
+#[test]
+#[serial]
+fn vaccination_mutations_refuse_duplicate_stored_ids() -> Result<()> {
+    let _temp_dir = setup_with_git()?;
+    let first = add(vaccination_input())?;
+    let second = add(vaccination_input())?;
+    super::assert_duplicate_ids_refused("vaccinations.md", &first.id, &second.id, || {
+        entered_in_error(&first.id, None).map(|_| ())
+    })
+}

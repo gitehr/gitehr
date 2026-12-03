@@ -519,3 +519,14 @@ fn medication_rejects_noncanonical_dates_without_mutation() -> Result<()> {
     }
     Ok(())
 }
+
+#[test]
+#[serial]
+fn medication_mutations_refuse_duplicate_stored_ids() -> Result<()> {
+    let _temp_dir = setup_with_git()?;
+    let first = add(medication_input())?;
+    let second = add(medication_input())?;
+    super::assert_duplicate_ids_refused("medications.md", &first.id, &second.id, || {
+        stop(&first.id, None, None).map(|_| ())
+    })
+}

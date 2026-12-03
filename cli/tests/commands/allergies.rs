@@ -184,3 +184,14 @@ fn allergy_inactive_refuses_an_allergy_already_inactive() -> Result<()> {
 
     Ok(())
 }
+
+#[test]
+#[serial]
+fn allergy_mutations_refuse_duplicate_stored_ids() -> Result<()> {
+    let _temp_dir = setup_with_git()?;
+    let first = add("Penicillin", "rash", AllergySeverity::Low, None, None)?;
+    let second = add("Latex", "urticaria", AllergySeverity::Low, None, None)?;
+    super::assert_duplicate_ids_refused("allergies.md", &first.id, &second.id, || {
+        inactive(&first.id, None).map(|_| ())
+    })
+}

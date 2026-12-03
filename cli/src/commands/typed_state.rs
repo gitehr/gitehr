@@ -3,6 +3,7 @@
 
 use anyhow::{Context, Result};
 use serde::{Serialize, de::DeserializeOwned};
+use std::collections::BTreeSet;
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -27,6 +28,33 @@ pub fn validate_date(value: &str, label: &str) -> Result<chrono::NaiveDate> {
         .ok()
         .filter(|date| date.format("%Y-%m-%d").to_string() == value)
         .ok_or_else(|| anyhow::anyhow!("{label} must use YYYY-MM-DD format"))
+}
+
+/// Checks that every stored record id in `state/<state_file>` can be
+/// addressed. Commands such as `stop`, `correct` and `entered-in-error` match
+/// ids exactly and change the first match, so an id must be non-blank, have no
+/// surrounding whitespace (or it could never be matched), and be unique (or a
+/// command could change the wrong copy).
+pub fn validate_record_ids<'a>(
+    ids: impl IntoIterator<Item = &'a str>,
+    record: &str,
+    state_file: &str,
+) -> Result<()> {
+    let mut seen = BTreeSet::new();
+    for id in ids {
+        if id.trim().is_empty() {
+            anyhow::bail!("Stored {record} id must not be empty in state/{state_file}");
+        }
+        if id.trim() != id {
+            anyhow::bail!(
+                "Stored {record} id has leading or trailing whitespace in state/{state_file}: {id:?}"
+            );
+        }
+        if !seen.insert(id) {
+            anyhow::bail!("Duplicate {record} id in state/{state_file}: {id}");
+        }
+    }
+    Ok(())
 }
 
 pub fn state_path(filename: &str) -> PathBuf {

@@ -12,7 +12,7 @@ A **condition** is any recorded health state - symptomatic or not, concerning or
 
 `state/conditions.md` is YAML front matter with a top-level `conditions` array. Each entry is one condition. A Markdown body and unrecognised YAML fields are preserved when the typed command updates a record, allowing later provenance, coding, and import fields to coexist with the v1 model.
 
-All subcommands reject non-empty YAML without the `conditions` array, malformed records, blank or whitespace-only stored IDs or names, and duplicate IDs before filtering or mutation. Missing or empty state files and empty front matter are treated as empty state; invalid populated state is not silently treated as empty.
+All subcommands reject non-empty YAML without the `conditions` array, malformed records, blank or whitespace-only stored IDs or names, a stored ID with leading or trailing whitespace, and duplicate IDs before filtering or mutation. Missing or empty state files and empty front matter are treated as empty state; invalid populated state is not silently treated as empty.
 
 Updates atomically replace the state file and preserve Unix mode bits. File-specific ACLs, extended attributes, and Windows file attributes are not preserved. Configure required ACLs on the `state/` directory so replacement files inherit them; other per-file metadata is unsupported.
 

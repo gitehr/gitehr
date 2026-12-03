@@ -15,6 +15,8 @@ the state file and create a journal entry in the same isolated commit, same as
 state file with uncommitted changes, and restores the previous state if the
 commit fails.
 
+If a stored acquisition id is blank, has leading or trailing whitespace, or is used twice (for example after a hand edit), every subcommand refuses the file rather than risk changing the wrong record. Fix the id in `state/acquisitions.md` and retry.
+
 ## gitehr acquisitions list
 
 ```bash

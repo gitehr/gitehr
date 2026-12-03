@@ -199,7 +199,13 @@ pub fn run(command: MedicationCommands) -> Result<()> {
 }
 
 pub fn load() -> Result<MedicationsState> {
-    typed_state::read_front_matter(STATE_FILE)
+    let state: MedicationsState = typed_state::read_front_matter(STATE_FILE)?;
+    typed_state::validate_record_ids(
+        state.medications.iter().map(|record| record.id.as_str()),
+        "medication",
+        STATE_FILE,
+    )?;
+    Ok(state)
 }
 
 pub fn list(include_stopped: bool) -> Result<Vec<Medication>> {

@@ -902,3 +902,52 @@ fn observation_add_records_provenance_only_when_supplied() -> Result<()> {
     assert!(!shown(&plain.id)?.contains("provenance"));
     Ok(())
 }
+
+#[test]
+#[serial]
+fn observation_load_rejects_blank_optional_fields_and_padded_ids() -> Result<()> {
+    let _temp_dir = setup_with_git()?;
+    let observation = add(observation_input())?;
+    type Mutate = fn(&mut Observation);
+    let cases: [(Mutate, &str); 6] = [
+        (|o| o.effective_at = Some(" ".to_string()), "effective_at"),
+        (|o| o.previous_unit = Some("".to_string()), "previous_unit"),
+        (
+            |o| o.previous_interpretation = Some(" \t ".to_string()),
+            "previous_interpretation",
+        ),
+        (
+            |o| o.correction_reason = Some(" ".to_string()),
+            "correction_reason",
+        ),
+        (|o| o.id = format!(" {}", o.id), "whitespace"),
+        (|o| o.id = format!("{}\t", o.id), "whitespace"),
+    ];
+    for (mutate, expected) in cases {
+        let mut record = observation.clone();
+        mutate(&mut record);
+        let content = serde_yaml_ng::to_string(&ObservationsState {
+            observations: vec![record],
+            ..Default::default()
+        })?;
+        fs::write("state/observations.md", &content)?;
+        let error = load().expect_err(&content);
+        assert!(error.to_string().contains(expected), "{error}");
+        assert!(list(true, None).is_err());
+        assert!(correct(&observation.id, "134/88", None, None).is_err());
+        assert_eq!(fs::read_to_string("state/observations.md")?, content);
+    }
+
+    // A null optional field is still valid.
+    let mut record = observation.clone();
+    record.effective_at = None;
+    fs::write(
+        "state/observations.md",
+        serde_yaml_ng::to_string(&ObservationsState {
+            observations: vec![record],
+            ..Default::default()
+        })?,
+    )?;
+    assert_eq!(load()?.observations.len(), 1);
+    Ok(())
+}

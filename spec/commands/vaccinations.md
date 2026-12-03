@@ -48,6 +48,12 @@ vaccinations:
 ---
 ```
 
+Every subcommand refuses a state file whose stored vaccination ids are blank,
+have leading or trailing whitespace, or are duplicated, before listing or
+changing anything. Commands match ids exactly and change the first match, so
+such an id could never be addressed, or a command could change the wrong
+`vaccinations` entry.
+
 ## Fields
 
 - `id` - stable opaque GitEHR identifier, `VAC-<timestamp>-<random>`.
