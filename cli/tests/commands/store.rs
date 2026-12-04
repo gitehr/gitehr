@@ -220,10 +220,7 @@ fn store_link_adds_identifier_and_conflict_is_refused() -> Result<()> {
     // Re-linking the same subject is a harmless no-op.
     store::link::run("rex", "NHS".to_string(), "1234567890")?;
     // Same identifier on another subject must be refused.
-    assert!(
-        store::link::run("second", "NHS".to_string(), "1234567890").is_err()
-            || store::link::run("second-clone", "NHS".to_string(), "1234567890").is_err(),
-    );
+    assert!(store::link::run("fido", "NHS".to_string(), "1234567890").is_err());
 
     let mpi: store::MpiInfo = serde_json::from_str(&fs::read_to_string("gitehr-mpi.json")?)?;
     let rex = mpi.patients.iter().find(|p| p.repo_path == "rex").unwrap();
@@ -234,6 +231,99 @@ fn store_link_adds_identifier_and_conflict_is_refused() -> Result<()> {
         "identifier should be recorded"
     );
     Ok(())
+}
+
+fn read_mpi(store_root: &Path) -> store::MpiInfo {
+    serde_json::from_str(&fs::read_to_string(store_root.join("gitehr-mpi.json")).unwrap()).unwrap()
+}
+
+#[test]
+fn store_add_refuses_an_identifier_another_subject_holds() {
+    let store_root = tempdir().unwrap();
+    let run = |args: &[&str]| {
+        gitehr()
+            .args(args)
+            .current_dir(store_root.path())
+            .output()
+            .unwrap()
+    };
+    assert!(run(&["store", "init", "rex"]).status.success());
+    assert!(run(&["store", "link", "rex", "NHS:111"]).status.success());
+
+    // Already held by rex: refused before any repo is scaffolded.
+    let output = run(&["store", "add", "fido", "--identifier", "NHS:111"]);
+    assert!(!output.status.success(), "{output:?}");
+    assert!(
+        String::from_utf8_lossy(&output.stderr).contains("already linked"),
+        "{output:?}"
+    );
+    assert!(!store_root.path().join("fido").exists());
+
+    // The same identifier twice in one add is refused too.
+    let output = run(&[
+        "store",
+        "add",
+        "fido",
+        "--identifier",
+        "X:1",
+        "--identifier",
+        "X:1",
+    ]);
+    assert!(!output.status.success(), "{output:?}");
+    assert!(!store_root.path().join("fido").exists());
+
+    assert_eq!(read_mpi(store_root.path()).patients.len(), 1);
+}
+
+#[test]
+fn store_link_and_add_refuse_blank_or_padded_identifiers() {
+    let store_root = tempdir().unwrap();
+    let run = |args: &[&str]| {
+        gitehr()
+            .args(args)
+            .current_dir(store_root.path())
+            .output()
+            .unwrap()
+    };
+    assert!(run(&["store", "init", "rex"]).status.success());
+
+    for bad in ["NHS:", ":111", "NHS: 111", " NHS:111", "NHS:111 ", "  :  "] {
+        let output = run(&["store", "link", "rex", bad]);
+        assert!(!output.status.success(), "link {bad:?}: {output:?}");
+        let output = run(&["store", "add", "fido", "--identifier", bad]);
+        assert!(!output.status.success(), "add {bad:?}: {output:?}");
+    }
+    assert!(!store_root.path().join("fido").exists());
+    let mpi = read_mpi(store_root.path());
+    assert_eq!(mpi.patients.len(), 1);
+    assert!(mpi.patients[0].identifiers.is_empty());
+}
+
+#[test]
+fn store_unlink_still_removes_a_malformed_legacy_identifier() {
+    let store_root = tempdir().unwrap();
+    let run = |args: &[&str]| {
+        gitehr()
+            .args(args)
+            .current_dir(store_root.path())
+            .output()
+            .unwrap()
+    };
+    assert!(run(&["store", "init", "rex"]).status.success());
+    // Simulate a link recorded before identifiers were validated.
+    let mpi_path = store_root.path().join("gitehr-mpi.json");
+    let mut mpi: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(&mpi_path).unwrap()).unwrap();
+    mpi["patients"][0]["identifiers"] = serde_json::json!([{"type": "NHS", "value": ""}]);
+    fs::write(&mpi_path, mpi.to_string()).unwrap();
+
+    let output = run(&["store", "unlink", "NHS:"]);
+    assert!(output.status.success(), "{output:?}");
+    assert!(
+        read_mpi(store_root.path()).patients[0]
+            .identifiers
+            .is_empty()
+    );
 }
 
 #[test]
@@ -293,6 +383,45 @@ fn store_merge_moves_identifiers_and_marks_source() -> Result<()> {
     // Records never silently merge into themselves; already-merged sources refuse.
     assert!(store::merge::run("rex", "rex").is_err());
     assert!(store::merge::run("duplicate-rex", "rex").is_err());
+    Ok(())
+}
+
+#[test]
+#[serial]
+fn store_merged_subject_cannot_gain_identifiers_or_lose_its_target() -> Result<()> {
+    let temp = tempdir().unwrap();
+    std::env::set_current_dir(&temp)?;
+
+    store::init::run(Some("rex"))?;
+    store::add::run(Some("duplicate-rex"), vec![])?;
+    store::add::run(Some("fido"), vec![("chip".to_string(), "985".to_string())])?;
+    store::merge::run("duplicate-rex", "rex")?;
+
+    // A merged subject is inactive: nothing new may be linked or merged into it.
+    let err = store::link::run("duplicate-rex", "NHS".to_string(), "1").unwrap_err();
+    assert!(err.to_string().contains("was merged into"), "{err}");
+    let err = store::merge::run("fido", "duplicate-rex").unwrap_err();
+    assert!(err.to_string().contains("was merged into"), "{err}");
+
+    // Removing the merge target would leave duplicate-rex pointing at nothing.
+    let err = store::remove::run("rex").unwrap_err();
+    assert!(err.to_string().contains("merged into it"), "{err}");
+
+    let mpi = read_mpi(Path::new("."));
+    let dup = mpi
+        .patients
+        .iter()
+        .find(|p| p.repo_path == "duplicate-rex")
+        .unwrap();
+    assert!(dup.identifiers.is_empty());
+    let fido = mpi.patients.iter().find(|p| p.repo_path == "fido").unwrap();
+    assert_eq!(fido.status, "active");
+    assert_eq!(fido.identifiers.len(), 1);
+    assert_eq!(mpi.patients.len(), 3);
+
+    // A subject nothing was merged into can still be removed.
+    store::remove::run("fido")?;
+    assert_eq!(read_mpi(Path::new(".")).patients.len(), 2);
     Ok(())
 }
 

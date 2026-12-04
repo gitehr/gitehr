@@ -35,7 +35,7 @@ gitehr store init rex          # a Store whose first subject is "rex"
 gitehr store add [name] [--identifier type:value]...
 ```
 
-Creates and registers another subject. Run from anywhere inside the Store. `--identifier` records a real-world identifier (NHS number, microchip, MRN) against the subject in the MPI; repeatable.
+Creates and registers another subject. Run from anywhere inside the Store. `--identifier` records a real-world identifier (NHS number, microchip, MRN) against the subject in the MPI; repeatable. Identifiers follow the same rules as `link`: an identifier already linked to another subject, or given twice, is refused before the subject's repo is created.
 
 ```bash
 gitehr store add mum
@@ -49,7 +49,7 @@ gitehr store add               # auto-id subject (no friendly name)
 gitehr store remove <id-or-name>
 ```
 
-De-registers a subject from the MPI by canonical id or friendly name. The subject's repository files are **not** deleted - removal only unlinks it from the index.
+De-registers a subject from the MPI by canonical id or friendly name. The subject's repository files are **not** deleted - removal only unlinks it from the index. A subject that another subject was merged into cannot be removed, because the merged entry would then point at nothing.
 
 ## gitehr store list
 
@@ -71,7 +71,7 @@ gitehr store path rex                    # print rex's repo directory
 gitehr store unlink NHS:1234567890       # remove a wrong or stale link
 ```
 
-`link` refuses to attach an identifier that is already linked to a different subject, so an identifier always resolves to at most one subject.
+`link` refuses to attach an identifier that is already linked to a different subject, so an identifier always resolves to at most one subject. It also refuses a merged subject (link the identifier to the subject it was merged into), and an identifier whose type or value is blank or has spaces around it. Types and values are matched exactly, including case, so `NHS:1234567890` and `nhs:1234567890` are different identifiers. `unlink` accepts any `type:value`, so a malformed link recorded by an earlier version can still be removed.
 
 ## Merging subjects
 
@@ -81,11 +81,11 @@ If two subject entries turn out to be the same person, `merge` folds the source 
 gitehr store merge duplicate-rex rex
 ```
 
-The source is marked `merged` with a pointer to the target, and its identifiers move across - unless an identifier already exists on the target, which blocks the merge rather than silently dropping data. Repository files are never deleted (the record only grows, ADR-0002).
+The source is marked `merged` with a pointer to the target, and its identifiers move across - unless an identifier already exists on the target, which blocks the merge rather than silently dropping data. The target must not itself be merged. Repository files are never deleted (the record only grows, ADR-0002).
 
 ## MPI location
 
-The MPI lives at the Store root as `gitehr-mpi.json`. Set `GITEHR_MPI_PATH` to place or read it elsewhere (for example, a read-only mirror or a scripted fixture); every `gitehr store` command honours it.
+The MPI lives at the Store root as `gitehr-mpi.json`. Set `GITEHR_MPI_PATH` to read and write a different MPI file (for example, a scripted fixture); every `gitehr store` command except `init` honours it. The Store itself is still located first, by walking up to a `gitehr-mpi.json` or from the configured Store, so the variable does not work outside a Store, and a relative path is resolved against the Store root, not the directory you ran the command from. New subject repos are always created at the Store root.
 
 ## Working inside a subject
 

@@ -1,15 +1,32 @@
 // SPDX-FileCopyrightText: 2026 Marcus Baw and Baw Medical Ltd
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use anyhow::Result;
+use anyhow::{Result, bail};
 use std::path::Path;
 
-use super::{MpiIdentifier, MpiPatient, load_mpi, save_mpi};
+use super::{MpiIdentifier, MpiPatient, identifier_holder, load_mpi, save_mpi};
 use crate::commands::scaffold;
 
 /// Create a new subject repo and register it in the Store's MPI.
 pub fn run(name: Option<&str>, identifiers: Vec<(String, String)>) -> Result<()> {
     let mut mpi = load_mpi()?;
+
+    // Check every identifier before the repo is scaffolded, so a refusal
+    // leaves nothing behind. `link` enforces the same rule one at a time.
+    for (i, (id_type, value)) in identifiers.iter().enumerate() {
+        if identifiers[..i]
+            .iter()
+            .any(|(t, v)| t == id_type && v == value)
+        {
+            bail!("Identifier {id_type}:{value} is given more than once");
+        }
+        if let Some(holder) = identifier_holder(&mpi, id_type, value) {
+            bail!(
+                "Identifier {id_type}:{value} is already linked to subject '{}' - unlink it first",
+                holder.patient_id
+            );
+        }
+    }
 
     let (dir, id) = scaffold::create_subject_repo(Path::new("."), name)?;
 

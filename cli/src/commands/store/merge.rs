@@ -3,11 +3,13 @@
 
 use anyhow::{Result, bail};
 
-use super::{find_subject, load_mpi, save_mpi};
+use super::{ensure_not_merged, find_subject, load_mpi, save_mpi};
 
 /// Merge one subject into another: the source is marked `merged` with
 /// `merged_into` set, and its identifiers move to the target unless that
-/// would create a conflict. Repository files are not touched.
+/// would create a conflict. The target must not itself be merged, or the
+/// identifiers would land on an inactive subject. Repository files are not
+/// touched.
 pub fn run(from: &str, into: &str) -> Result<()> {
     let mut mpi = load_mpi()?;
 
@@ -33,6 +35,7 @@ pub fn run(from: &str, into: &str) -> Result<()> {
     let target = find_subject(&mpi, into).ok_or_else(|| {
         anyhow::anyhow!("Subject '{into}' not found in the MPI (tried both id and name)")
     })?;
+    ensure_not_merged(target, into)?;
     let target_id = target.patient_id.clone();
 
     // Refuse rather than silently dropping identifiers that would clash.

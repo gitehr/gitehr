@@ -3,19 +3,18 @@
 
 use anyhow::{Result, bail};
 
-use super::{MpiIdentifier, load_mpi, save_mpi};
+use super::{
+    MpiIdentifier, ensure_not_merged, find_subject, identifier_holder, load_mpi, save_mpi,
+};
 
 /// Link an identifier (type:value) to a subject. Fails if the identifier is
 /// already linked to a different subject - an identifier must resolve to at
-/// most one subject.
+/// most one subject. Also fails for a merged subject, whose identifiers now
+/// belong to the subject it was merged into.
 pub fn run(subject: &str, id_type: String, value: &str) -> Result<()> {
     let mut mpi = load_mpi()?;
 
-    if let Some(holder) = mpi.patients.iter().find(|p| {
-        p.identifiers
-            .iter()
-            .any(|id| id.id_type == id_type && id.value == value)
-    }) {
+    if let Some(holder) = identifier_holder(&mpi, &id_type, value) {
         if holder.patient_id == subject || holder.repo_path == subject {
             println!("Identifier {id_type}:{value} is already linked to this subject.");
             return Ok(());
@@ -26,13 +25,17 @@ pub fn run(subject: &str, id_type: String, value: &str) -> Result<()> {
         );
     }
 
+    let found = find_subject(&mpi, subject).ok_or_else(|| {
+        anyhow::anyhow!("Subject '{subject}' not found in the MPI (tried both id and name)")
+    })?;
+    ensure_not_merged(found, subject)?;
+    let target_id = found.patient_id.clone();
+
     let target = mpi
         .patients
         .iter_mut()
-        .find(|p| p.patient_id == subject || p.repo_path == subject)
-        .ok_or_else(|| {
-            anyhow::anyhow!("Subject '{subject}' not found in the MPI (tried both id and name)")
-        })?;
+        .find(|p| p.patient_id == target_id)
+        .expect("subject found above");
 
     target.identifiers.push(MpiIdentifier {
         id_type: id_type.clone(),

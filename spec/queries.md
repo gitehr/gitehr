@@ -62,3 +62,11 @@ Decide the rule for each date field: past or today only, future allowed, or allo
 `gitehr observations add --status corrected` records an observation whose status claims a correction, but with no `previous_value` or other correction history. `gitehr observations correct` refuses any `corrected` observation, so if the value on that record was itself mistyped it can never be corrected through the CLI. Verified 2026-12-03. This is the same shape as the resolved-at-add condition in [Q5](#q5-typed-state-lifecycle-dates): a record added in a terminal status cannot then pass through the lifecycle command, so the two are best decided together.
 
 A source record (for example a portal lab result) may genuinely carry FHIR status `corrected` without GitEHR holding the earlier value, so simply refusing the status on `add` could lose source fidelity. Decide whether `add` should refuse `corrected` (and perhaps `amended`), whether `correct` should accept a `corrected` record that has no correction history, or whether the source status should be held separately from GitEHR's own correction lifecycle.
+
+## Q7 - Meaning of `GITEHR_MPI_PATH`
+
+**Blocks:** [R43](roadmap.md#r43-keep-command-documentation-aligned-with-runtime-behaviour)
+
+`GITEHR_MPI_PATH` was documented as placing or reading the MPI "elsewhere" for every `gitehr store` command. In practice every subcommand except `init` first changes into a Store root found by walking up to a `gitehr-mpi.json` (or from the configured Store) and only then reads the variable, so it is ignored outside a Store and a relative value resolves against the Store root. `store add` always scaffolds the new repo at that Store root, wherever the MPI lives. Verified 2026-12-04; the docs now describe this behaviour.
+
+Decide whether the variable should also locate the Store (its parent directory becoming the Store root), resolve relative values against the invocation directory, or be narrowed to a test-only override and dropped from the user docs.

@@ -16,11 +16,11 @@ Bootstrap a new Store in the current (empty) directory. Behaviour:
 
 ## `gitehr store add [name] [--identifier type:value]...`
 
-Create and register a further subject. Requires a Store (walks up to `gitehr-mpi.json`, then falls back to the configured Store). Same id/directory/scaffold logic as `init` step 2-4, then appends the subject to the MPI with any `--identifier` values.
+Create and register a further subject. Requires a Store (walks up to `gitehr-mpi.json`, then falls back to the configured Store). Same id/directory/scaffold logic as `init` step 2-4, then appends the subject to the MPI with any `--identifier` values. Each `--identifier` is validated as for `link` (non-blank type and value with no surrounding whitespace; not already linked to any subject; not repeated in the same command) before the repo is scaffolded, so a refusal creates nothing.
 
 ## `gitehr store remove <id-or-name>`
 
-Remove a subject from the MPI, matching the argument against the canonical id or the directory name. The subject's repository files are **not** deleted (the record only grows, [ADR-0002](../adr/0002-record-only-grows.md)); this only unlinks it from the index.
+Remove a subject from the MPI, matching the argument against the canonical id or the directory name. The subject's repository files are **not** deleted (the record only grows, [ADR-0002](../adr/0002-record-only-grows.md)); this only unlinks it from the index. Refuses a subject that another subject's `merged_into` points at, which would otherwise be left dangling. Only the one resolved subject is removed.
 
 ## `gitehr store list`
 
@@ -32,15 +32,15 @@ Find subjects. Matching is: exact `type:value` identifier, exact canonical id or
 
 ## `gitehr store link <id-or-name> <type:value>`
 
-Link an identifier to a subject. Refuses if the identifier is already linked to a *different* subject (an identifier resolves to at most one subject); re-linking the same subject is a no-op. Updates both the subject's and the MPI's `updated_at`.
+Link an identifier to a subject. Refuses if the identifier is already linked to a *different* subject (an identifier resolves to at most one subject); re-linking the same subject is a no-op. Refuses a merged subject, and an identifier whose type or value is blank or has surrounding whitespace. Type and value comparison is exact and case-sensitive. Updates both the subject's and the MPI's `updated_at`.
 
 ## `gitehr store unlink <type:value>`
 
-Remove the identifier link from whichever subject holds it. Fails if no subject holds it. The subject's record itself is untouched.
+Remove the identifier link from whichever subject holds it. Fails if no subject holds it. Accepts any `type:value`, without the `link` validation, so a malformed link recorded before that validation can still be removed. The subject's record itself is untouched.
 
 ## `gitehr store merge <from> <into>`
 
-Merge subject `from` into subject `into`: `from` is marked `status = merged` with `merged_into` set, its identifiers move to the target, and its identifier list is cleared. Refuses a self-merge, a re-merge of an already-merged source, and any identifier clash with the target (conflicts must be resolved explicitly rather than silently dropped). Repository files are never touched.
+Merge subject `from` into subject `into`: `from` is marked `status = merged` with `merged_into` set, its identifiers move to the target, and its identifier list is cleared. Refuses a self-merge, a re-merge of an already-merged source, a target that is itself merged, and any identifier clash with the target (conflicts must be resolved explicitly rather than silently dropped). Repository files are never touched.
 
 ## `gitehr store path <id-or-name>`
 
@@ -48,7 +48,7 @@ Print the repository path for a subject - the scripting-friendly counterpart to 
 
 ## MPI location
 
-All subcommands read the MPI through one resolver: `GITEHR_MPI_PATH` (when set to a non-empty path) overrides the default of `gitehr-mpi.json` in the current directory. `store init` writes the bootstrap MPI to the resolved path too. The walk-up-to-Store-root behaviour of other commands is unchanged.
+All subcommands read the MPI through one resolver: `GITEHR_MPI_PATH` (when set to a non-empty path) overrides the default of `gitehr-mpi.json` in the current directory. `store init` writes the bootstrap MPI to the resolved path too. Every other subcommand first changes into the Store root, found by walking up to `gitehr-mpi.json` or from the configured Store, and only then resolves the MPI: so the override is not honoured outside a Store, and a relative override resolves against the Store root rather than the invocation directory.
 
 ## Binary bundling
 
