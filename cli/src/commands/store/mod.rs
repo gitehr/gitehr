@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Marcus Baw and Baw Medical Ltd
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail};
 use clap::Subcommand;
 use serde::{Deserialize, Serialize};
 use std::fs;
@@ -78,7 +78,7 @@ pub fn run(command: StoreCommands) -> Result<()> {
     match command {
         StoreCommands::Init { name } => init::run(name.as_deref()),
         StoreCommands::Add { name, identifier } => {
-            add::run(name.as_deref(), parse_identifiers(&identifier)?)
+            add::run(name.as_deref(), parse_new_identifiers(&identifier)?)
         }
         StoreCommands::Remove { subject } => remove::run(&subject),
         StoreCommands::List => list::run(),
@@ -87,7 +87,7 @@ pub fn run(command: StoreCommands) -> Result<()> {
             subject,
             identifier,
         } => {
-            let (id_type, value) = parse_identifier(&identifier)?;
+            let (id_type, value) = parse_new_identifier(&identifier)?;
             link::run(&subject, id_type, &value)
         }
         StoreCommands::Unlink { identifier } => {
@@ -108,9 +108,27 @@ fn parse_identifier(raw: &str) -> Result<(String, String)> {
         })
 }
 
-/// Parse `type:value` identifier strings (e.g. `NHS:1234567890`).
-fn parse_identifiers(raw: &[String]) -> Result<Vec<(String, String)>> {
-    raw.iter().map(|s| parse_identifier(s)).collect()
+/// Parse an identifier that is about to be recorded. Stricter than
+/// [`parse_identifier`]: a blank type or value, or one with surrounding
+/// whitespace, would be stored verbatim and could then never be matched by
+/// `search` or a later `link`. `unlink` keeps the lenient parser so a malformed
+/// link recorded before this check can still be removed.
+fn parse_new_identifier(raw: &str) -> Result<(String, String)> {
+    let (id_type, value) = parse_identifier(raw)?;
+    for (part, text) in [("type", &id_type), ("value", &value)] {
+        if text.trim().is_empty() {
+            bail!("Invalid identifier '{raw}': the {part} must not be blank");
+        }
+        if text.trim() != text {
+            bail!("Invalid identifier '{raw}': the {part} must not have surrounding whitespace");
+        }
+    }
+    Ok((id_type, value))
+}
+
+/// Parse `type:value` identifier strings (e.g. `NHS:1234567890`) for recording.
+fn parse_new_identifiers(raw: &[String]) -> Result<Vec<(String, String)>> {
+    raw.iter().map(|s| parse_new_identifier(s)).collect()
 }
 
 // ── MPI location, load, and save ─────────────────────────────────────────────
@@ -146,6 +164,30 @@ pub(crate) fn find_subject<'a>(mpi: &'a MpiInfo, id_or_name: &str) -> Option<&'a
     mpi.patients
         .iter()
         .find(|p| p.patient_id == id_or_name || p.repo_path == id_or_name)
+}
+
+/// The subject that already holds identifier `id_type:value`, if any. An
+/// identifier must resolve to at most one subject.
+pub(crate) fn identifier_holder<'a>(
+    mpi: &'a MpiInfo,
+    id_type: &str,
+    value: &str,
+) -> Option<&'a MpiPatient> {
+    mpi.patients.iter().find(|p| {
+        p.identifiers
+            .iter()
+            .any(|id| id.id_type == id_type && id.value == value)
+    })
+}
+
+/// Refuse to attach anything to a merged subject: merge moves its identifiers
+/// to the target, so it must not collect new ones afterwards.
+pub(crate) fn ensure_not_merged(subject: &MpiPatient, given: &str) -> Result<()> {
+    if subject.status == "merged" || subject.merged_into.is_some() {
+        let into = subject.merged_into.as_deref().unwrap_or("another subject");
+        bail!("Subject '{given}' was merged into '{into}'; use that subject instead");
+    }
+    Ok(())
 }
 
 // ── Shared data structures (the MPI - gitehr-mpi.json at the Store root) ───────
