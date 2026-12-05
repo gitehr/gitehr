@@ -105,13 +105,13 @@ pub(crate) fn git_unstage_paths(file_paths: &[&str]) -> Result<()> {
     run_git_command_in(Path::new("."), &args)
 }
 
-/// Remove paths that are not in `HEAD` from the index, keeping their
-/// working-tree files. Paths that were never staged are ignored.
+/// Remove paths that are not in `HEAD` (files or directories) from the index,
+/// keeping their working-tree files. Paths that were never staged are ignored.
 pub(crate) fn git_unstage_new_paths_in(repo_path: &Path, file_paths: &[&str]) -> Result<()> {
     if file_paths.is_empty() {
         return Ok(());
     }
-    let mut args = vec!["rm", "--cached", "--quiet", "--ignore-unmatch", "--"];
+    let mut args = vec!["rm", "--cached", "-r", "--quiet", "--ignore-unmatch", "--"];
     args.extend_from_slice(file_paths);
     run_git_command_in(repo_path, &args)
 }
@@ -140,9 +140,7 @@ pub(crate) fn roll_back_new_paths_in(
         return error;
     }
     let mut failures = Vec::new();
-    let mut args = vec!["rm", "--cached", "-r", "--quiet", "--ignore-unmatch", "--"];
-    args.extend_from_slice(paths);
-    if let Err(unstage_error) = run_git_command_in(repo_path, &args) {
+    if let Err(unstage_error) = git_unstage_new_paths_in(repo_path, paths) {
         failures.push(format!("unstaging failed: {unstage_error}"));
     }
     for path in paths {

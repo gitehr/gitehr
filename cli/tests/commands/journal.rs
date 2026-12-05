@@ -605,3 +605,73 @@ fn mcp_draft_failed_approval_leaves_drafts_pending() -> Result<()> {
     );
     Ok(())
 }
+
+#[test]
+#[serial]
+fn mcp_draft_committed_with_plain_git_is_not_pending() -> Result<()> {
+    let _temp_dir = setup_with_git()?;
+    fs::create_dir_all(".gitehr")?;
+
+    // A draft committed outside the review flow (`git commit -a`, or a
+    // received repository) still carries `mcp_draft: true`, but it is now
+    // part of the record and append-only.
+    let name = create_mcp_draft_entry(Path::new("."), "machine-written", None)?;
+    Command::new("git").args(["add", "--", &name]).output()?;
+    Command::new("git")
+        .args(["commit", "-q", "-m", "committed without review"])
+        .output()?;
+    let filename = name.trim_start_matches("journal/");
+    let before = fs::read_to_string(&name)?;
+
+    assert!(mcp_drafts(Path::new("."))?.is_empty());
+    let error = reject_mcp_draft(Path::new("."), filename).unwrap_err();
+    assert!(error.to_string().contains("already committed"), "{error}");
+    let error = approve_mcp_draft(Path::new("."), filename).unwrap_err();
+    assert!(error.to_string().contains("already committed"), "{error}");
+    assert_eq!(fs::read_to_string(&name)?, before);
+    Ok(())
+}
+
+#[test]
+#[serial]
+fn journal_show_and_extract_stay_inside_the_journal() -> Result<()> {
+    let temp_dir = setup_with_git()?;
+    fs::create_dir(".gitehr")?;
+    fs::write(
+        ".gitehr/secret.md",
+        "---\ntimestamp: 2026-01-01T00:00:00Z\n---\nsecret\n",
+    )?;
+    fs::write(
+        "journal/entry.md",
+        "---\ntimestamp: 2026-10-17T00:00:00Z\n---\nvisible\n",
+    )?;
+    let run = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_gitehr"))
+            .args(args)
+            .current_dir(temp_dir.path())
+            .output()
+    };
+
+    for outside in [
+        "../.gitehr/secret.md",
+        "/etc/hostname",
+        "journal/../.gitehr/secret.md",
+    ] {
+        for args in [
+            vec!["journal", "show", outside, "--raw"],
+            vec!["journal", "extract", outside],
+        ] {
+            let output = run(&args)?;
+            assert!(!output.status.success(), "{args:?} succeeded");
+            assert!(!String::from_utf8_lossy(&output.stdout).contains("secret"));
+        }
+    }
+
+    // A bare name, or one with the `journal/` prefix, still works.
+    for name in ["entry.md", "journal/entry.md"] {
+        let output = run(&["journal", "show", name])?;
+        assert!(output.status.success(), "{name}: {output:?}");
+        assert_eq!(String::from_utf8_lossy(&output.stdout).trim(), "visible");
+    }
+    Ok(())
+}

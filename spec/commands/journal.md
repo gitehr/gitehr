@@ -30,7 +30,7 @@ Lists journal entry filenames, one per line, sorted oldest-first, followed by a 
 
 Alias: `cat`.
 
-Shows a single journal entry. `<entry>` is a filename or a [relative entry reference](#entry-references) such as `LATEST` or `LATEST^`.
+Shows a single journal entry. `<entry>` is a filename or a [relative entry reference](#entry-references) such as `LATEST` or `LATEST^`. A filename must be a bare name inside `journal/` (an optional `journal/` prefix is removed); separators, `..` and absolute paths are refused, here and in `journal extract`.
 
 | Option | Description |
 |--------|-------------|
@@ -59,7 +59,7 @@ gitehr journal extract LATEST | jq '.PC.notes'
 
 ### `gitehr journal drafts [--approve <filename>] [--reject <filename>]`
 
-Reviews MCP-authored drafts ([ADR-0007](../adr/0007-mcp-writes-are-drafts-until-approved.md)). With no flags, lists pending uncommitted drafts (marked `mcp_draft: true` in front matter). `--approve <filename>` strips the draft marker, stages, and commits the entry; `--reject <filename>` deletes the uncommitted file. Approval removes only the `mcp_draft: true` line from the front matter, so fields GitEHR does not model (an audit entry's `mcp_audit` block) and the body are committed unchanged. `--approve` refuses an entry already in `HEAD` or one not marked as a draft (committed entries are append-only), and a failed stage or commit restores every file to its draft form and unstages it. User-facing detail is in [`docs/cli/journal.md`](../../docs/cli/journal.md#gitehr-journal-drafts).
+Reviews MCP-authored drafts ([ADR-0007](../adr/0007-mcp-writes-are-drafts-until-approved.md)). With no flags, lists pending uncommitted drafts (marked `mcp_draft: true` in front matter). `--approve <filename>` strips the draft marker, stages, and commits the entry; `--reject <filename>` deletes the uncommitted file. A pending draft is one marked `mcp_draft: true` that is not in `HEAD`: a committed entry carrying the marker is not listed, and both `--approve` and `--reject` refuse it, since committed entries are append-only. Approval removes only the `mcp_draft: true` line from the front matter, so fields GitEHR does not model (an audit entry's `mcp_audit` block) and the body are committed unchanged. `--approve` refuses an entry already in `HEAD` or one not marked as a draft (committed entries are append-only), and a failed stage or commit restores every file to its draft form and unstages it. User-facing detail is in [`docs/cli/journal.md`](../../docs/cli/journal.md#gitehr-journal-drafts).
 
 ### Integrity
 

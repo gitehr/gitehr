@@ -196,9 +196,12 @@ fn parse_entry_ref(input: &str) -> Result<(&str, usize)> {
 pub fn resolve_entry(input: &str) -> Result<String> {
     let (anchor, offset) = parse_entry_ref(input)?;
 
-    // No LATEST and no offset — plain filename, return as-is.
+    // No LATEST and no offset: a plain filename. Callers join it under
+    // `journal/`, so it must not be able to reach outside the journal.
     if anchor != "LATEST" && offset == 0 {
-        return Ok(input.to_string());
+        return bare_journal_filename(input)
+            .map(str::to_string)
+            .ok_or_else(|| anyhow::anyhow!("Invalid journal entry filename: {input}"));
     }
 
     let entries = sorted_entries()?;
@@ -454,7 +457,7 @@ pub fn mcp_drafts(repo_path: &Path) -> Result<Vec<(String, ParsedEntry)>> {
         let Ok(parsed) = parse_journal_file(&path) else {
             continue;
         };
-        if parsed.metadata.mcp_draft {
+        if parsed.metadata.mcp_draft && !is_committed(repo_path, name)? {
             drafts.push((name.to_string(), parsed));
         }
     }
@@ -462,21 +465,37 @@ pub fn mcp_drafts(repo_path: &Path) -> Result<Vec<(String, ParsedEntry)>> {
     Ok(drafts)
 }
 
+/// Whether `journal/<filename>` is already in the record (`HEAD`). A committed
+/// entry is never a pending draft, whatever its front matter says (it may have
+/// been committed with plain `git commit`, or received that way): it must not
+/// be listed for review, approved (which rewrites it) or rejected (which
+/// deletes it), because journal entries are append-only (ADR-0002).
+fn is_committed(repo_path: &Path, filename: &str) -> Result<bool> {
+    git::git_path_committed_in(repo_path, &format!("journal/{filename}"))
+}
+
 /// Accept a draft filename either bare (`<name>.md`, as `journal drafts`
 /// lists it) or repo-relative (`journal/<name>.md`, as the MCP tool reports it).
 /// Anything else (separators, `..`, non-journal names) is refused so a
 /// caller-supplied name can never leave `journal/` (R86).
 fn draft_filename(filename: &str) -> Result<String> {
-    let name = filename.strip_prefix("journal/").unwrap_or(filename);
+    match bare_journal_filename(filename) {
+        Some(name) if is_journal_entry_file(name) => Ok(name.to_string()),
+        _ => anyhow::bail!("Invalid draft filename: {filename}"),
+    }
+}
+
+/// `name` as a bare filename inside `journal/`, with an optional `journal/`
+/// prefix removed. Anything that could reach outside the journal (a path
+/// separator, `..`, an absolute path) gives `None`.
+fn bare_journal_filename(name: &str) -> Option<&str> {
+    let name = name.strip_prefix("journal/").unwrap_or(name);
     let mut components = Path::new(name).components();
     let is_bare = matches!(
         (components.next(), components.next()),
         (Some(std::path::Component::Normal(_)), None)
     );
-    if !is_bare || name.contains(['/', '\\']) || !is_journal_entry_file(name) {
-        anyhow::bail!("Invalid draft filename: {filename}");
-    }
-    Ok(name.to_string())
+    (is_bare && !name.contains(['/', '\\'])).then_some(name)
 }
 
 /// Refuse a path that is itself a symlink, live or dangling.
@@ -554,7 +573,7 @@ pub fn approve_mcp_draft(repo_path: &Path, filename: &str) -> Result<()> {
         anyhow::bail!("Draft not found: journal/{filename}");
     }
     let relative = format!("journal/{filename}");
-    if git::git_path_committed_in(repo_path, &relative)? {
+    if is_committed(repo_path, &filename)? {
         anyhow::bail!("{relative} is already committed to the record; refusing to modify it");
     }
     let original = fs::read_to_string(&path)?;
@@ -585,7 +604,7 @@ pub fn approve_mcp_draft(repo_path: &Path, filename: &str) -> Result<()> {
         let Ok(content) = fs::read_to_string(repo_path.join(&audit_path)) else {
             continue;
         };
-        if !is_audit_entry(&content) || git::git_path_committed_in(repo_path, &audit_path)? {
+        if !is_audit_entry(&content) || is_committed(repo_path, &name)? {
             continue;
         }
         if let Some(cleared) = clear_draft_marker(&content) {
@@ -598,9 +617,11 @@ pub fn approve_mcp_draft(repo_path: &Path, filename: &str) -> Result<()> {
     let result = rewrites
         .iter()
         .try_for_each(|(p, _, approved)| {
+            // Counted before writing, so a write that fails part-way is
+            // restored too.
+            written += 1;
             fs::write(repo_path.join(p), approved)
                 .with_context(|| format!("Failed to approve {p}"))?;
-            written += 1;
             git::git_add_in(repo_path, p)
         })
         .and_then(|()| {
@@ -640,6 +661,11 @@ pub fn reject_mcp_draft(repo_path: &Path, filename: &str) -> Result<()> {
     let (filename, path) = draft_path(repo_path, filename)?;
     if !path.is_file() {
         anyhow::bail!("Draft not found: journal/{filename}");
+    }
+    if is_committed(repo_path, &filename)? {
+        anyhow::bail!(
+            "journal/{filename} is already committed to the record; refusing to delete it"
+        );
     }
     let parsed = parse_journal_file(&path)?;
     if !parsed.metadata.mcp_draft {
