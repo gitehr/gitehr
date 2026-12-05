@@ -13,12 +13,14 @@ use super::{approve_mcp_draft, mcp_drafts, reject_mcp_draft};
 /// Show unapproved MCP drafts, or approve/reject one by filename.
 pub fn run(repo_path: &Path, approve: Option<&str>, reject: Option<&str>) -> Result<()> {
     if let Some(filename) = approve {
+        let filename = filename.strip_prefix("journal/").unwrap_or(filename);
         approve_mcp_draft(repo_path, filename)?;
         println!("Approved and committed journal/{filename}.");
         return Ok(());
     }
 
     if let Some(filename) = reject {
+        let filename = filename.strip_prefix("journal/").unwrap_or(filename);
         reject_mcp_draft(repo_path, filename)?;
         println!("Rejected (deleted) journal/{filename}. The record is unchanged.");
         return Ok(());

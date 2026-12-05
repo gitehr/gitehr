@@ -105,6 +105,26 @@ pub(crate) fn git_unstage_paths(file_paths: &[&str]) -> Result<()> {
     run_git_command_in(Path::new("."), &args)
 }
 
+/// Remove paths that are not in `HEAD` (files or directories) from the index,
+/// keeping their working-tree files. Paths that were never staged are ignored.
+pub(crate) fn git_unstage_new_paths_in(repo_path: &Path, file_paths: &[&str]) -> Result<()> {
+    if file_paths.is_empty() {
+        return Ok(());
+    }
+    let mut args = vec!["rm", "--cached", "-r", "--quiet", "--ignore-unmatch", "--"];
+    args.extend_from_slice(file_paths);
+    run_git_command_in(repo_path, &args)
+}
+
+/// Whether `file_path` (repository-relative) is part of the `HEAD` commit.
+/// False in a repository with no commits yet.
+pub(crate) fn git_path_committed_in(repo_path: &Path, file_path: &str) -> Result<bool> {
+    let object = format!("HEAD:{file_path}");
+    Ok(git_output_in(repo_path, &["cat-file", "-e", &object])?
+        .status
+        .success())
+}
+
 /// Undo a failed write by removing `paths` from the index and the working
 /// tree, then return `error`, noting any part of the rollback that failed.
 ///
@@ -120,9 +140,7 @@ pub(crate) fn roll_back_new_paths_in(
         return error;
     }
     let mut failures = Vec::new();
-    let mut args = vec!["rm", "--cached", "-r", "--quiet", "--ignore-unmatch", "--"];
-    args.extend_from_slice(paths);
-    if let Err(unstage_error) = run_git_command_in(repo_path, &args) {
+    if let Err(unstage_error) = git_unstage_new_paths_in(repo_path, paths) {
         failures.push(format!("unstaging failed: {unstage_error}"));
     }
     for path in paths {

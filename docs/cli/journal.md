@@ -36,7 +36,7 @@ Aliases: `list-entry`, `ls`. Lists entry filenames, oldest first, with a `(N ent
 gitehr journal show <entry> [--raw | --metadata | --structured]
 ```
 
-Alias: `cat`. Prints a single entry: by default just the body, `--raw` the whole file (including front matter), `--metadata` only the front matter, `--structured` the Medical Markdown JSON (same as `journal extract`). `<entry>` is a filename or a relative reference (below).
+Alias: `cat`. Prints a single entry: by default just the body, `--raw` the whole file (including front matter), `--metadata` only the front matter, `--structured` the Medical Markdown JSON (same as `journal extract`). `<entry>` is a filename or a relative reference (below). A filename must name a file inside `journal/` (a `journal/` prefix is accepted); a path that would reach outside it, such as `../.gitehr/<file>`, is refused. `journal extract` applies the same rule.
 
 ```bash
 gitehr journal show LATEST            # body of the most recent entry
@@ -72,6 +72,10 @@ drafts, so the audit trail travels with the content it describes), and commits
 it - you are the committer. `--reject` deletes the uncommitted draft; the
 record is unchanged (the record only grows, ADR-0002 - a rejected draft never
 entered it).
+
+Approval only removes the `mcp_draft: true` line from the front matter; the rest of the file, including an audit entry's `mcp_audit` block, is committed exactly as written. `--approve` refuses an entry that is already committed, or one that is not marked as a draft, because approving rewrites the file and committed entries are append-only. If the commit fails (for example, a pre-commit hook rejects it), every file is restored to its draft form and unstaged, so the drafts stay pending. An entry already committed to the record is never treated as a pending draft, even if its front matter still says `mcp_draft: true` (for example, because it was committed with plain `git commit`): it is not listed, and `--approve` and `--reject` both refuse it.
+
+Pending drafts sit in `journal/`, so `journal list` and `LATEST` references currently include them alongside committed entries ([Q8](https://github.com/gitehr/gitehr/blob/main/spec/queries.md#q8-pending-mcp-drafts-in-journal-readers)).
 
 ```bash
 gitehr journal drafts                              # what's pending?
