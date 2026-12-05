@@ -501,64 +501,137 @@ fn draft_path(repo_path: &Path, filename: &str) -> Result<(String, PathBuf)> {
     Ok((filename, path))
 }
 
+/// Split GitEHR-written entry text (`---\n<yaml>---\n<body>`) into its YAML
+/// front matter and the remainder, which starts at the closing `---`.
+fn split_front_matter(content: &str) -> Option<(&str, &str)> {
+    let rest = content.strip_prefix("---\n")?;
+    let end = if rest.starts_with("---\n") {
+        0
+    } else {
+        rest.find("\n---\n")? + 1
+    };
+    Some(rest.split_at(end))
+}
+
+/// Remove the `mcp_draft: true` line from an entry's front matter, leaving
+/// every other byte as written. Returns `None` when the front matter carries
+/// no such marker. Only the front matter is touched, so a body that happens
+/// to mention the marker is never altered, and fields GitEHR does not model
+/// (such as an audit entry's `mcp_audit` block) survive approval.
+fn clear_draft_marker(content: &str) -> Option<String> {
+    let (yaml, rest) = split_front_matter(content)?;
+    let mut found = false;
+    let kept: String = yaml
+        .split_inclusive('\n')
+        .filter(|line| {
+            let is_marker = !found && line.trim_end() == "mcp_draft: true";
+            found |= is_marker;
+            !is_marker
+        })
+        .collect();
+    found.then(|| format!("---\n{kept}{rest}"))
+}
+
+/// Whether an entry's front matter carries an `mcp_audit` block (R33).
+fn is_audit_entry(content: &str) -> bool {
+    split_front_matter(content)
+        .is_some_and(|(yaml, _)| yaml.lines().any(|line| line.starts_with("mcp_audit:")))
+}
+
 /// Approve a draft: strip `mcp_draft: true`, stage, and commit. The human
 /// approver's identity is the git committer. Any pending audit drafts (R33)
 /// are committed in the same commit, so the audit trail for an approved
 /// machine action is preserved alongside the content it describes.
+///
+/// Only an uncommitted entry marked as a draft can be approved: anything
+/// already in the record is refused, because approval rewrites the file and
+/// journal entries are append-only (ADR-0002). If staging or committing
+/// fails, every file is restored to its draft form and unstaged, so the
+/// drafts are still pending and can be approved or rejected again.
 pub fn approve_mcp_draft(repo_path: &Path, filename: &str) -> Result<()> {
     let (filename, path) = draft_path(repo_path, filename)?;
     if !path.is_file() {
         anyhow::bail!("Draft not found: journal/{filename}");
     }
-
+    let relative = format!("journal/{filename}");
+    if git::git_path_committed_in(repo_path, &relative)? {
+        anyhow::bail!("{relative} is already committed to the record; refusing to modify it");
+    }
+    let original = fs::read_to_string(&path)?;
     let parsed = parse_journal_file(&path)?;
-    let entry = JournalEntry {
-        timestamp: parsed.metadata.timestamp,
-        author: parsed.metadata.author,
-        documents: parsed.metadata.documents,
-        mcp_draft: false,
+    let approved = clear_draft_marker(&original).filter(|_| parsed.metadata.mcp_draft);
+    let Some(approved) = approved else {
+        anyhow::bail!("{relative} is not an unapproved MCP draft; refusing to approve it");
     };
 
-    let yaml = serde_yaml_ng::to_string(&entry)?;
-    let file_content = format!("---\n{}---\n\n{}", yaml, parsed.content);
-    fs::write(&path, file_content)?;
-
-    let mut staged_paths = vec![format!("journal/{filename}")];
-    git::git_add_in(repo_path, &staged_paths[0])?;
+    // Rewrites to apply: (repo-relative path, draft text, approved text).
+    let mut rewrites = vec![(relative, original, approved)];
 
     // Commit pending audit drafts in the same commit so the audit trail
     // travels with the content it describes.
+    let mut audit_names = Vec::new();
     for entry in fs::read_dir(repo_path.join("journal"))? {
         let entry = entry?;
-        let p = entry.path();
-        if entry.file_type()?.is_symlink() {
-            continue;
-        }
-        let Ok(content) = fs::read_to_string(&p) else {
+        let Some(name) = entry.file_name().to_str().map(str::to_string) else {
             continue;
         };
-        if content.contains("mcp_audit:")
-            && content.contains("mcp_draft: true")
-            && let Some(n) = p.file_name().and_then(|n| n.to_str())
-        {
-            // The audit draft's approval state lives in its front matter:
-            // clear the marker as it is committed so it no longer lists
-            // as pending.
-            let cleared = content.replace("mcp_draft: true", "mcp_draft: false");
-            fs::write(&p, cleared)?;
-            let audit_path = format!("journal/{n}");
-            git::git_add_in(repo_path, &audit_path)?;
-            staged_paths.push(audit_path);
+        if name != filename && is_journal_entry_file(&name) && !entry.file_type()?.is_symlink() {
+            audit_names.push(name);
+        }
+    }
+    audit_names.sort();
+    for name in audit_names {
+        let audit_path = format!("journal/{name}");
+        let Ok(content) = fs::read_to_string(repo_path.join(&audit_path)) else {
+            continue;
+        };
+        if !is_audit_entry(&content) || git::git_path_committed_in(repo_path, &audit_path)? {
+            continue;
+        }
+        if let Some(cleared) = clear_draft_marker(&content) {
+            rewrites.push((audit_path, content, cleared));
         }
     }
 
-    let staged_path_refs = staged_paths.iter().map(String::as_str).collect::<Vec<_>>();
-    git::git_commit_paths_in(
-        repo_path,
-        &format!("Journal entry (approved MCP draft): journal/{filename}"),
-        &staged_path_refs,
-    )?;
-    Ok(())
+    let paths: Vec<&str> = rewrites.iter().map(|(p, _, _)| p.as_str()).collect();
+    let mut written = 0;
+    let result = rewrites
+        .iter()
+        .try_for_each(|(p, _, approved)| {
+            fs::write(repo_path.join(p), approved)
+                .with_context(|| format!("Failed to approve {p}"))?;
+            written += 1;
+            git::git_add_in(repo_path, p)
+        })
+        .and_then(|()| {
+            git::git_commit_paths_in(
+                repo_path,
+                &format!("Journal entry (approved MCP draft): {}", paths[0]),
+                &paths,
+            )
+        });
+    let Err(error) = result else {
+        return Ok(());
+    };
+
+    // Nothing was committed: put every file back as a pending draft.
+    let mut failures = Vec::new();
+    if let Err(unstage_error) = git::git_unstage_new_paths_in(repo_path, &paths[..written]) {
+        failures.push(format!("unstaging failed: {unstage_error}"));
+    }
+    for (p, original, _) in &rewrites[..written] {
+        if let Err(restore_error) = fs::write(repo_path.join(p), original) {
+            failures.push(format!("restoring {p} failed: {restore_error}"));
+        }
+    }
+    if failures.is_empty() {
+        Err(error)
+    } else {
+        Err(anyhow::anyhow!(
+            "{error}\nRollback incomplete: {}",
+            failures.join("; ")
+        ))
+    }
 }
 
 /// Reject a draft by deleting the file. The record only grows (ADR-0002): an

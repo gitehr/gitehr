@@ -480,3 +480,128 @@ fn journal_failed_commit_leaves_no_entry_behind() -> Result<()> {
     assert_eq!(String::from_utf8(status.stdout)?, "");
     Ok(())
 }
+
+/// Write a pending MCP audit draft (R33) the way the MCP server does, with a
+/// body that mentions the draft marker.
+fn write_audit_draft(name: &str) -> Result<String> {
+    let path = format!("journal/{name}");
+    fs::write(
+        &path,
+        "---\ntimestamp: 2026-01-01T00:00:00Z\nauthor: mcp-server\nmcp_draft: true\nmcp_audit:\n  method: tools/call\n  tool: add_journal_entry\n  result: success\n---\n\n# MCP Audit Log\n\n**Detail**: wrote mcp_draft: true\n",
+    )?;
+    Ok(path)
+}
+
+fn porcelain_status() -> Result<String> {
+    let status = Command::new("git")
+        .args(["status", "--porcelain", "--untracked-files=all"])
+        .output()?;
+    Ok(String::from_utf8(status.stdout)?)
+}
+
+#[test]
+#[serial]
+fn mcp_draft_approve_refuses_entries_already_in_the_record() -> Result<()> {
+    let _temp_dir = setup_with_git()?;
+    fs::create_dir_all(".gitehr")?;
+
+    create_journal_entry("real entry")?;
+    let name = parsed_entries()?[0].filename.clone();
+    let path = Path::new("journal").join(&name);
+    let before = fs::read_to_string(&path)?;
+
+    // A committed entry is append-only, even if its front matter claims to
+    // be a draft: approval would rewrite and recommit it.
+    let error = approve_mcp_draft(Path::new("."), &name).unwrap_err();
+    assert!(error.to_string().contains("already committed"), "{error}");
+    fs::write(&path, before.replacen("---\n", "---\nmcp_draft: true\n", 1))?;
+    let error = approve_mcp_draft(Path::new("."), &name).unwrap_err();
+    assert!(error.to_string().contains("already committed"), "{error}");
+    fs::write(&path, &before)?;
+
+    // An uncommitted entry that is not a draft is refused too.
+    let stray = "journal/20260101T000000.000Z-stray.md";
+    fs::write(
+        stray,
+        "---\ntimestamp: 2026-01-01T00:00:00Z\n---\n\nhand-written\n",
+    )?;
+    let error = approve_mcp_draft(Path::new("."), stray).unwrap_err();
+    assert!(
+        error.to_string().contains("not an unapproved MCP draft"),
+        "{error}"
+    );
+
+    let log = Command::new("git").args(["log", "--oneline"]).output()?;
+    assert_eq!(String::from_utf8_lossy(&log.stdout).lines().count(), 1);
+    assert_eq!(fs::read_to_string(&path)?, before);
+    Ok(())
+}
+
+#[test]
+#[serial]
+fn mcp_draft_approval_keeps_audit_front_matter_and_bodies() -> Result<()> {
+    let _temp_dir = setup_with_git()?;
+    fs::create_dir_all(".gitehr")?;
+
+    let draft = create_mcp_draft_entry(Path::new("."), "note quoting mcp_draft: true", None)?;
+    let audit = write_audit_draft("20260101T000000.000Z-audit.md")?;
+    approve_mcp_draft(Path::new("."), &draft)?;
+
+    let approved = fs::read_to_string(&draft)?;
+    assert!(
+        approved.ends_with("note quoting mcp_draft: true"),
+        "{approved}"
+    );
+    assert!(!approved.contains("\nmcp_draft"), "{approved}");
+    let audit_text = fs::read_to_string(&audit)?;
+    assert!(
+        audit_text.contains("mcp_audit:\n  method: tools/call"),
+        "{audit_text}"
+    );
+    assert!(audit_text.contains("wrote mcp_draft: true"), "{audit_text}");
+    assert!(!audit_text.contains("\nmcp_draft"), "{audit_text}");
+    assert_eq!(porcelain_status()?, "", "both committed together");
+    assert!(mcp_drafts(Path::new("."))?.is_empty());
+
+    // Approving an audit draft directly keeps its audit block as well.
+    let audit = write_audit_draft("20260101T000001.000Z-audit.md")?;
+    approve_mcp_draft(Path::new("."), &audit)?;
+    let audit_text = fs::read_to_string(&audit)?;
+    assert!(
+        audit_text.contains("mcp_audit:\n  method: tools/call"),
+        "{audit_text}"
+    );
+    Ok(())
+}
+
+#[test]
+#[serial]
+fn mcp_draft_failed_approval_leaves_drafts_pending() -> Result<()> {
+    let _temp_dir = setup_with_git()?;
+    fs::create_dir_all(".gitehr")?;
+
+    let draft = create_mcp_draft_entry(Path::new("."), "AI-drafted note", None)?;
+    let audit = write_audit_draft("20260101T000000.000Z-audit.md")?;
+    let draft_before = fs::read_to_string(&draft)?;
+    let audit_before = fs::read_to_string(&audit)?;
+    super::fail_later_commits()?;
+
+    let error = approve_mcp_draft(Path::new("."), &draft).unwrap_err();
+    assert!(
+        !error.to_string().contains("Rollback incomplete"),
+        "{error}"
+    );
+
+    // Without the restore, the stripped draft would read as an ordinary
+    // entry that is neither committed nor listed for review.
+    assert_eq!(fs::read_to_string(&draft)?, draft_before);
+    assert_eq!(fs::read_to_string(&audit)?, audit_before);
+    assert_eq!(mcp_drafts(Path::new("."))?.len(), 2);
+    assert!(
+        porcelain_status()?
+            .lines()
+            .all(|line| line.starts_with("??")),
+        "nothing left staged"
+    );
+    Ok(())
+}
