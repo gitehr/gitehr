@@ -70,3 +70,11 @@ A source record (for example a portal lab result) may genuinely carry FHIR statu
 `GITEHR_MPI_PATH` was documented as placing or reading the MPI "elsewhere" for every `gitehr store` command. In practice every subcommand except `init` first changes into a Store root found by walking up to a `gitehr-mpi.json` (or from the configured Store) and only then reads the variable, so it is ignored outside a Store and a relative value resolves against the Store root. `store add` always scaffolds the new repo at that Store root, wherever the MPI lives. Verified 2026-12-04; the docs now describe this behaviour.
 
 Decide whether the variable should also locate the Store (its parent directory becoming the Store root), resolve relative values against the invocation directory, or be narrowed to a test-only override and dropped from the user docs.
+
+## Q8 - Pending MCP drafts in journal readers
+
+**Blocks:** [R43](roadmap.md#r43-keep-command-documentation-aligned-with-runtime-behaviour), [R30](roadmap.md#r30-add-mcp-tool-handlers)
+
+ADR-0007 says MCP drafts are not part of the record until a human approves them, and the journal spec said entry references resolve against committed entries. In practice every reader works from the files in `journal/`: `journal list` lists pending drafts and audit drafts, `LATEST` can resolve to one, and `document` reference lookups read their front matter. Nothing marks them as drafts in that output. Verified 2026-12-05; the docs now describe this behaviour.
+
+Decide whether ordinary readers (`journal list`, entry references, `journal show`, Document reference lookups, MCP read resources, the GUI) should skip entries marked `mcp_draft: true`, show them flagged as pending, or keep the current behaviour with `journal drafts` as the only place they are distinguished.

@@ -59,7 +59,7 @@ gitehr journal extract LATEST | jq '.PC.notes'
 
 ### `gitehr journal drafts [--approve <filename>] [--reject <filename>]`
 
-Reviews MCP-authored drafts ([ADR-0007](../adr/0007-mcp-writes-are-drafts-until-approved.md)). With no flags, lists pending uncommitted drafts (marked `mcp_draft: true` in front matter). `--approve <filename>` strips the draft marker, stages, and commits the entry; `--reject <filename>` deletes the uncommitted file. User-facing detail is in [`docs/cli/journal.md`](../../docs/cli/journal.md#gitehr-journal-drafts).
+Reviews MCP-authored drafts ([ADR-0007](../adr/0007-mcp-writes-are-drafts-until-approved.md)). With no flags, lists pending uncommitted drafts (marked `mcp_draft: true` in front matter). `--approve <filename>` strips the draft marker, stages, and commits the entry; `--reject <filename>` deletes the uncommitted file. Approval removes only the `mcp_draft: true` line from the front matter, so fields GitEHR does not model (an audit entry's `mcp_audit` block) and the body are committed unchanged. `--approve` refuses an entry already in `HEAD` or one not marked as a draft (committed entries are append-only), and a failed stage or commit restores every file to its draft form and unstages it. User-facing detail is in [`docs/cli/journal.md`](../../docs/cli/journal.md#gitehr-journal-drafts).
 
 ### Integrity
 
@@ -82,7 +82,7 @@ Rules:
 
 - The offset always moves toward **older** entries (back in time). `~N` and a run of `^` carets are equivalent: `LATEST~3` is the same as `LATEST^^^`.
 - A bare filename with no `^` or `~N` suffix is used as-is (it is not resolved against the entry list).
-- The reference resolves against the committed entries in `journal/`.
+- The reference resolves against every entry file in `journal/`, which currently includes pending, uncommitted MCP drafts ([Q8](../queries.md#q8-pending-mcp-drafts-in-journal-readers)). `journal list-entry` lists the same set.
 - Resolution fails with a clear error when there are no entries (`no entries found`), when a named anchor file is not in the set (`entry not found`), or when the offset runs past the oldest entry (`out of range`).
 
 ### Examples

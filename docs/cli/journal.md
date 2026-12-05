@@ -73,6 +73,10 @@ it - you are the committer. `--reject` deletes the uncommitted draft; the
 record is unchanged (the record only grows, ADR-0002 - a rejected draft never
 entered it).
 
+Approval only removes the `mcp_draft: true` line from the front matter; the rest of the file, including an audit entry's `mcp_audit` block, is committed exactly as written. `--approve` refuses an entry that is already committed, or one that is not marked as a draft, because approving rewrites the file and committed entries are append-only. If the commit fails (for example, a pre-commit hook rejects it), every file is restored to its draft form and unstaged, so the drafts stay pending.
+
+Pending drafts sit in `journal/`, so `journal list` and `LATEST` references currently include them alongside committed entries ([Q8](https://github.com/gitehr/gitehr/blob/main/spec/queries.md#q8-pending-mcp-drafts-in-journal-readers)).
+
 ```bash
 gitehr journal drafts                              # what's pending?
 gitehr journal drafts --approve 20260904T162345.583Z-….md
