@@ -227,7 +227,25 @@ After `install`, follow its printed setup note, then restart your shell."#
     External(Vec<String>),
 }
 
+/// Restore the default SIGPIPE action on Unix, so that a closed output pipe
+/// (for example `gitehr journal list | head -3`) ends the process silently
+/// instead of making the next `println!` panic with "Broken pipe". Rust sets
+/// SIGPIPE to ignored before `main` runs.
+#[cfg(unix)]
+fn reset_sigpipe() {
+    // SAFETY: called once at the start of `main`, before any other thread
+    // exists; setting a signal disposition to `SIG_DFL` has no other effect.
+    unsafe {
+        libc::signal(libc::SIGPIPE, libc::SIG_DFL);
+    }
+}
+
+#[cfg(not(unix))]
+fn reset_sigpipe() {}
+
 fn main() -> Result<()> {
+    reset_sigpipe();
+
     // Built-in names (and their aliases) always shadow a same-named plugin.
     let builtins = commands::plugin::builtin_names(&Cli::command());
 
