@@ -29,5 +29,9 @@ clap.workspace = true
 clincalc.workspace = true
 serde_json.workspace = true
 
+[target.'cfg(unix)'.dependencies]
+# Restores default SIGPIPE handling at startup (see `reset_sigpipe` in main.rs).
+libc = "0.2"
+
 [dev-dependencies]
 tempfile.workspace = true

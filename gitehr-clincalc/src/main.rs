@@ -53,7 +53,25 @@ struct RecordCommand {
     input: String,
 }
 
+/// Restore the default SIGPIPE action on Unix, so a closed output pipe (for
+/// example `gitehr clincalc version | head -1`) ends the process silently
+/// instead of making the next `println!` panic. Rust sets SIGPIPE to ignored
+/// before `main` runs. Kept separate from the identical function in the core
+/// CLI because plugins do not depend on GitEHR internals.
+#[cfg(unix)]
+fn reset_sigpipe() {
+    // SAFETY: called once at the start of `main`, before any other thread
+    // exists; setting a signal disposition to `SIG_DFL` has no other effect.
+    unsafe {
+        libc::signal(libc::SIGPIPE, libc::SIG_DFL);
+    }
+}
+
+#[cfg(not(unix))]
+fn reset_sigpipe() {}
+
 fn main() -> Result<()> {
+    reset_sigpipe();
     let cli = Cli::parse();
     match cli.command {
         Some(PluginCommand::Record(command)) => record(command),

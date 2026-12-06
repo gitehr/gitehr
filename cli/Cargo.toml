@@ -52,6 +52,10 @@ tokio.workspace = true
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 
+[target.'cfg(unix)'.dependencies]
+# Restores default SIGPIPE handling at startup (see `reset_sigpipe` in main.rs).
+libc = "0.2"
+
 [dev-dependencies]
 regex = "1"
 serial_test = "4"
