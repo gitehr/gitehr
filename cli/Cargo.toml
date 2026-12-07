@@ -55,6 +55,9 @@ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 [target.'cfg(unix)'.dependencies]
 # Restores default SIGPIPE handling at startup (see `reset_sigpipe` in main.rs).
 libc = "0.2"
+# Descriptor-relative filesystem calls for the MCP state write (see
+# `write_state_file` in mcp/server_impl/tools.rs). Already built via tempfile.
+rustix = { version = "1.1", features = ["fs"] }
 
 [dev-dependencies]
 regex = "1"

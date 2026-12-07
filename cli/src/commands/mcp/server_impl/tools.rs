@@ -67,78 +67,64 @@ fn temp_name(filename: &str) -> String {
 /// symlink or hard link at the target rather than writing through it.
 #[cfg(unix)]
 fn write_state_file(repo: &std::path::Path, filename: &str, content: &str) -> anyhow::Result<()> {
-    use std::ffi::CString;
+    use rustix::fs::{AtFlags, Mode, OFlags, mkdirat, open, openat, renameat, unlinkat};
+    use rustix::io::Errno;
     use std::io::Write;
-    use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
-    use std::os::unix::ffi::OsStrExt;
 
-    fn check(ret: libc::c_int, what: &str) -> anyhow::Result<libc::c_int> {
-        if ret < 0 {
-            let err = std::io::Error::last_os_error();
-            if err.raw_os_error() == Some(libc::ELOOP) || err.raw_os_error() == Some(libc::ENOTDIR)
-            {
-                return Err(anyhow::anyhow!(
+    // A symlink at `state/` makes `O_NOFOLLOW | O_DIRECTORY` fail with ELOOP
+    // or ENOTDIR depending on the platform; name the risk rather than the errno.
+    fn refuse(what: &'static str) -> impl Fn(Errno) -> anyhow::Error {
+        move |errno| {
+            if errno == Errno::LOOP || errno == Errno::NOTDIR {
+                anyhow::anyhow!(
                     "Refusing to write {what}: it is a symlink or not a directory, which could point outside the repository."
-                ));
+                )
+            } else {
+                anyhow::anyhow!("Failed to write {what}: {}", std::io::Error::from(errno))
             }
-            return Err(anyhow::anyhow!("Failed to write {what}: {err}"));
         }
-        Ok(ret)
     }
 
-    let repo_c = CString::new(repo.as_os_str().as_bytes())?;
-    let state_c = CString::new("state")?;
-    let name_c = CString::new(filename)?;
-    let tmp_c = CString::new(temp_name(filename))?;
-
-    // SAFETY: each call gets valid NUL-terminated paths and descriptors that
-    // stay owned (and so open) for the duration of the call.
-    let repo_fd = unsafe {
-        OwnedFd::from_raw_fd(check(
-            libc::open(
-                repo_c.as_ptr(),
-                libc::O_RDONLY | libc::O_DIRECTORY | libc::O_CLOEXEC,
-            ),
-            "the repository",
-        )?)
-    };
-    let dir_flags = libc::O_RDONLY | libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC;
-    let mut state_raw = unsafe { libc::openat(repo_fd.as_raw_fd(), state_c.as_ptr(), dir_flags) };
-    if state_raw < 0 && std::io::Error::last_os_error().raw_os_error() == Some(libc::ENOENT) {
-        let made = unsafe { libc::mkdirat(repo_fd.as_raw_fd(), state_c.as_ptr(), 0o755) };
-        if made < 0 && std::io::Error::last_os_error().raw_os_error() != Some(libc::EEXIST) {
-            check(made, "the state directory")?;
+    let repo_fd = open(
+        repo,
+        OFlags::RDONLY | OFlags::DIRECTORY | OFlags::CLOEXEC,
+        Mode::empty(),
+    )
+    .map_err(refuse("the repository"))?;
+    let dir_flags = OFlags::RDONLY | OFlags::DIRECTORY | OFlags::NOFOLLOW | OFlags::CLOEXEC;
+    let state_fd = match openat(&repo_fd, "state", dir_flags, Mode::empty()) {
+        Err(Errno::NOENT) => {
+            match mkdirat(&repo_fd, "state", Mode::from_raw_mode(0o777)) {
+                Ok(()) | Err(Errno::EXIST) => {}
+                Err(errno) => return Err(refuse("the state directory")(errno)),
+            }
+            openat(&repo_fd, "state", dir_flags, Mode::empty())
         }
-        state_raw = unsafe { libc::openat(repo_fd.as_raw_fd(), state_c.as_ptr(), dir_flags) };
+        opened => opened,
     }
-    let state_fd = unsafe { OwnedFd::from_raw_fd(check(state_raw, "the state directory")?) };
+    .map_err(refuse("the state directory"))?;
 
-    let file_raw = unsafe {
-        libc::openat(
-            state_fd.as_raw_fd(),
-            tmp_c.as_ptr(),
-            libc::O_WRONLY | libc::O_CREAT | libc::O_EXCL | libc::O_NOFOLLOW | libc::O_CLOEXEC,
-            0o644 as libc::c_uint,
+    // Same default mode as `std::fs::File::create`, narrowed by the umask.
+    let tmp = temp_name(filename);
+    let file_flags =
+        OFlags::WRONLY | OFlags::CREATE | OFlags::EXCL | OFlags::NOFOLLOW | OFlags::CLOEXEC;
+    let mut file = std::fs::File::from(
+        openat(
+            &state_fd,
+            tmp.as_str(),
+            file_flags,
+            Mode::from_raw_mode(0o666),
         )
-    };
-    let mut file = unsafe { std::fs::File::from_raw_fd(check(file_raw, "the state file")?) };
+        .map_err(refuse("the state file"))?,
+    );
 
     let result = (|| -> anyhow::Result<()> {
         file.write_all(content.as_bytes())?;
         file.sync_all()?;
-        let renamed = unsafe {
-            libc::renameat(
-                state_fd.as_raw_fd(),
-                tmp_c.as_ptr(),
-                state_fd.as_raw_fd(),
-                name_c.as_ptr(),
-            )
-        };
-        check(renamed, "the state file")?;
-        Ok(())
+        renameat(&state_fd, tmp.as_str(), &state_fd, filename).map_err(refuse("the state file"))
     })();
     if result.is_err() {
-        unsafe { libc::unlinkat(state_fd.as_raw_fd(), tmp_c.as_ptr(), 0) };
+        let _ = unlinkat(&state_fd, tmp.as_str(), AtFlags::empty());
     }
     result
 }
