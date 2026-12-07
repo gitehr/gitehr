@@ -45,21 +45,114 @@ pub struct ToolsList {
     pub tools: Vec<Tool>,
 }
 
-/// Write `content` to `dir/filename` without following whatever is at the
-/// target path: the bytes go to a freshly created (`create_new`, which never
-/// follows a symlink) temporary file in `dir`, which is then renamed over the
-/// target. A rename replaces a symlink or hard link at the target rather than
-/// writing through it, so a link swapped in after the caller's symlink check
-/// still cannot redirect the write outside the repository.
-fn write_replacing(dir: &std::path::Path, filename: &str, content: &str) -> anyhow::Result<()> {
-    use std::io::Write;
-
+/// Name for the temporary file a state write goes to before it is renamed
+/// over `filename`.
+fn temp_name(filename: &str) -> String {
     let nanos = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_nanos())
         .unwrap_or(0);
-    let tmp_path = dir.join(format!(".{filename}.{}-{nanos}.tmp", std::process::id()));
+    format!(".{filename}.{}-{nanos}.tmp", std::process::id())
+}
 
+/// Write `content` to `state/filename` under `repo` without following a
+/// symlink at either `state/` or the target (R74).
+///
+/// On Unix the repository root is opened once and `state/` is opened relative
+/// to it with `O_NOFOLLOW | O_DIRECTORY`; every later step (creating the
+/// temporary file with `O_CREAT | O_EXCL | O_NOFOLLOW`, then `renameat` over
+/// the target) is relative to that held descriptor. A `state/` swapped for a
+/// symlink after the caller's metadata check therefore makes the write fail
+/// instead of redirecting it outside the repository. The rename replaces a
+/// symlink or hard link at the target rather than writing through it.
+#[cfg(unix)]
+fn write_state_file(repo: &std::path::Path, filename: &str, content: &str) -> anyhow::Result<()> {
+    use std::ffi::CString;
+    use std::io::Write;
+    use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
+    use std::os::unix::ffi::OsStrExt;
+
+    fn check(ret: libc::c_int, what: &str) -> anyhow::Result<libc::c_int> {
+        if ret < 0 {
+            let err = std::io::Error::last_os_error();
+            if err.raw_os_error() == Some(libc::ELOOP) || err.raw_os_error() == Some(libc::ENOTDIR)
+            {
+                return Err(anyhow::anyhow!(
+                    "Refusing to write {what}: it is a symlink or not a directory, which could point outside the repository."
+                ));
+            }
+            return Err(anyhow::anyhow!("Failed to write {what}: {err}"));
+        }
+        Ok(ret)
+    }
+
+    let repo_c = CString::new(repo.as_os_str().as_bytes())?;
+    let state_c = CString::new("state")?;
+    let name_c = CString::new(filename)?;
+    let tmp_c = CString::new(temp_name(filename))?;
+
+    // SAFETY: each call gets valid NUL-terminated paths and descriptors that
+    // stay owned (and so open) for the duration of the call.
+    let repo_fd = unsafe {
+        OwnedFd::from_raw_fd(check(
+            libc::open(
+                repo_c.as_ptr(),
+                libc::O_RDONLY | libc::O_DIRECTORY | libc::O_CLOEXEC,
+            ),
+            "the repository",
+        )?)
+    };
+    let dir_flags = libc::O_RDONLY | libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC;
+    let mut state_raw = unsafe { libc::openat(repo_fd.as_raw_fd(), state_c.as_ptr(), dir_flags) };
+    if state_raw < 0 && std::io::Error::last_os_error().raw_os_error() == Some(libc::ENOENT) {
+        let made = unsafe { libc::mkdirat(repo_fd.as_raw_fd(), state_c.as_ptr(), 0o755) };
+        if made < 0 && std::io::Error::last_os_error().raw_os_error() != Some(libc::EEXIST) {
+            check(made, "the state directory")?;
+        }
+        state_raw = unsafe { libc::openat(repo_fd.as_raw_fd(), state_c.as_ptr(), dir_flags) };
+    }
+    let state_fd = unsafe { OwnedFd::from_raw_fd(check(state_raw, "the state directory")?) };
+
+    let file_raw = unsafe {
+        libc::openat(
+            state_fd.as_raw_fd(),
+            tmp_c.as_ptr(),
+            libc::O_WRONLY | libc::O_CREAT | libc::O_EXCL | libc::O_NOFOLLOW | libc::O_CLOEXEC,
+            0o644 as libc::c_uint,
+        )
+    };
+    let mut file = unsafe { std::fs::File::from_raw_fd(check(file_raw, "the state file")?) };
+
+    let result = (|| -> anyhow::Result<()> {
+        file.write_all(content.as_bytes())?;
+        file.sync_all()?;
+        let renamed = unsafe {
+            libc::renameat(
+                state_fd.as_raw_fd(),
+                tmp_c.as_ptr(),
+                state_fd.as_raw_fd(),
+                name_c.as_ptr(),
+            )
+        };
+        check(renamed, "the state file")?;
+        Ok(())
+    })();
+    if result.is_err() {
+        unsafe { libc::unlinkat(state_fd.as_raw_fd(), tmp_c.as_ptr(), 0) };
+    }
+    result
+}
+
+/// Non-Unix fallback: path-based, relying on the caller's symlink checks.
+/// The bytes go to a `create_new` temporary file renamed over the target, so a
+/// link swapped in at the target is replaced rather than written through.
+#[cfg(not(unix))]
+fn write_state_file(repo: &std::path::Path, filename: &str, content: &str) -> anyhow::Result<()> {
+    use std::io::Write;
+
+    let dir = repo.join("state");
+    std::fs::create_dir_all(&dir)?;
+    let tmp_path = dir.join(temp_name(filename));
     let result = (|| -> anyhow::Result<()> {
         let mut file = std::fs::OpenOptions::new()
             .write(true)
@@ -268,14 +361,13 @@ impl ToolHandler {
         // write outside itself via a symlinked (live or dangling) `state/`
         // directory or target file.
         let state_dir = self.repo_path.join("state");
+        // These checks give a clear error up front; `write_state_file` then
+        // holds `state/` by descriptor so a swap after them cannot redirect
+        // the write.
         super::resources::reject_symlink_for(&state_dir, "the state directory", "write")?;
-        if !state_dir.exists() {
-            std::fs::create_dir_all(&state_dir)?;
-        }
-
         let file_path = state_dir.join(filename);
         super::resources::reject_symlink_for(&file_path, "the state file", "write")?;
-        write_replacing(&state_dir, filename, content)?;
+        write_state_file(&self.repo_path, filename, content)?;
 
         Ok(ToolResult {
             content: vec![ToolContent::Text {
@@ -790,6 +882,73 @@ mod tests {
                 .contains("Refusing to write the state directory")
         );
         assert!(!dir.path().join("nowhere").exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn test_write_state_file_holds_state_dir_against_a_late_symlink_swap() {
+        use std::os::unix::fs::symlink;
+
+        // Calling the writer directly skips `update_state`'s up-front checks,
+        // standing in for `state/` being swapped for a symlink after them.
+        let dir = tempfile::tempdir().unwrap();
+        let repo = dir.path().join("repo");
+        std::fs::create_dir(&repo).unwrap();
+        let outside_dir = dir.path().join("outside");
+        std::fs::create_dir(&outside_dir).unwrap();
+        symlink(&outside_dir, repo.join("state")).unwrap();
+
+        let err = write_state_file(&repo, "problems.md", "pwned").unwrap_err();
+        assert!(
+            err.to_string()
+                .contains("Refusing to write the state directory"),
+            "{err}"
+        );
+        assert_eq!(std::fs::read_dir(&outside_dir).unwrap().count(), 0);
+
+        // A dangling symlink is not followed to create the directory either.
+        let dangling_repo = dir.path().join("dangling-repo");
+        std::fs::create_dir(&dangling_repo).unwrap();
+        symlink(dir.path().join("nowhere"), dangling_repo.join("state")).unwrap();
+        assert!(write_state_file(&dangling_repo, "problems.md", "pwned").is_err());
+        assert!(!dir.path().join("nowhere").exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn test_write_state_file_replaces_a_late_target_symlink() {
+        use std::os::unix::fs::symlink;
+
+        let dir = tempfile::tempdir().unwrap();
+        let repo = dir.path().join("repo");
+        std::fs::create_dir_all(repo.join("state")).unwrap();
+        let outside = dir.path().join("outside.md");
+        std::fs::write(&outside, "original").unwrap();
+        symlink(&outside, repo.join("state/live.md")).unwrap();
+
+        write_state_file(&repo, "live.md", "new").unwrap();
+
+        assert_eq!(std::fs::read_to_string(&outside).unwrap(), "original");
+        let target = repo.join("state/live.md");
+        assert!(
+            !std::fs::symlink_metadata(&target)
+                .unwrap()
+                .file_type()
+                .is_symlink()
+        );
+        assert_eq!(std::fs::read_to_string(&target).unwrap(), "new");
+        // No temporary file is left behind.
+        assert_eq!(std::fs::read_dir(repo.join("state")).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn test_write_state_file_creates_missing_state_dir() {
+        let dir = tempfile::tempdir().unwrap();
+        write_state_file(dir.path(), "problems.md", "content").unwrap();
+        assert_eq!(
+            std::fs::read_to_string(dir.path().join("state/problems.md")).unwrap(),
+            "content"
+        );
     }
 
     #[cfg(unix)]
