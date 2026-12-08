@@ -37,7 +37,6 @@ medical-markdown.workspace = true
 
 # CLI-specific dependencies
 clap_complete = "4.6"
-fs_extra = "1"
 rand = "0.10"
 which = "8.0"
 walkdir = "2.5"

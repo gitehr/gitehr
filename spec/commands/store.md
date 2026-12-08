@@ -11,7 +11,7 @@ Bootstrap a new Store in the current (empty) directory. Behaviour:
 1. Fail if the directory is already a Store (`gitehr-mpi.json` exists) or a repo (`.gitehr/` exists).
 2. Mint the first subject's canonical id: a UUIDv7 encoded in Crockford Base32.
 3. Choose the subject's directory: a de-duplicated slug of `name` if given (else the canonical id). With no `name`, prompt on a TTY; non-interactively, use the id.
-4. Scaffold the subject repo in that directory: create `.gitehr/`, `git init`, write `.gitehr/GITEHR_VERSION` and `.gitehr/ID` (the canonical id), bundle the binary at `.gitehr/gitehr`, and copy the `folder-structure/` template (journal, state, imaging, documents, READMEs).
+4. Scaffold the subject repo in that directory: create `.gitehr/`, `git init`, write `.gitehr/GITEHR_VERSION` and `.gitehr/ID` (the canonical id), bundle the binary at `.gitehr/gitehr`, and write the `folder-structure/` template (journal, state, imaging, documents, READMEs). The template is embedded in the binary at build time (`cli/build.rs`), so an installed binary needs no source tree. A build without the template (one from the crates.io package, which cannot contain `folder-structure/`) refuses before creating anything.
 5. Write `gitehr-mpi.json` (v1 schema) with the subject recorded (`patient_id` = canonical id, `repo_path` = directory, `status = active`, empty identifiers).
 
 ## `gitehr store add [name] [--identifier type:value]...`

@@ -10,11 +10,42 @@
 //! lone self-hoster gets `rex/` while a 400k-patient store needs no human naming.
 
 use anyhow::{Context, Result};
-use fs_extra::dir::{self, CopyOptions};
 use std::path::{Path, PathBuf};
 use uuid::Uuid;
 
 use super::git;
+
+// The repository template (`folder-structure/`), embedded at build time by
+// `build.rs` so an installed binary can scaffold without its source tree.
+include!(concat!(env!("OUT_DIR"), "/template.rs"));
+
+/// Refuse to scaffold from a build that has no embedded template (a build from
+/// the crates.io package, which does not contain `folder-structure/`).
+fn ensure_template() -> Result<()> {
+    if TEMPLATE.is_empty() {
+        anyhow::bail!(
+            "This gitehr build does not include the repository template, so it cannot create repositories.\n\
+             Install a release binary (https://gitehr.org/install/cli/) or build from a GitEHR source checkout."
+        );
+    }
+    Ok(())
+}
+
+/// Write the embedded template into the current directory.
+fn write_template() -> Result<()> {
+    for (relative, contents) in TEMPLATE {
+        let target = Path::new(relative);
+        if let Some(parent) = target.parent()
+            && !parent.as_os_str().is_empty()
+        {
+            std::fs::create_dir_all(parent)
+                .with_context(|| format!("Failed to create {}", parent.display()))?;
+        }
+        std::fs::write(target, contents)
+            .with_context(|| format!("Failed to write {}", target.display()))?;
+    }
+    Ok(())
+}
 
 /// Mint a new canonical subject id: a UUIDv7 in Crockford base32 (26 chars,
 /// sortable, no ambiguous characters).
@@ -26,6 +57,7 @@ pub fn new_subject_id() -> String {
 /// de-duplicated slug of it; without one, it is the canonical id. Returns the
 /// chosen directory name and the canonical id.
 pub fn create_subject_repo(parent: &Path, name: Option<&str>) -> Result<(String, String)> {
+    ensure_template()?;
     let canonical_id = new_subject_id();
     let dir_name = match name {
         Some(n) => unique_dir(parent, &slugify(n)),
@@ -55,13 +87,7 @@ pub fn scaffold_cwd(canonical_id: &str) -> Result<()> {
         anyhow::bail!("GitEHR repository already exists in this directory");
     }
 
-    let template_path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .unwrap()
-        .join("folder-structure");
-    if !template_path.exists() {
-        anyhow::bail!("Could not find template directory");
-    }
+    ensure_template()?;
 
     std::fs::create_dir(".gitehr")?;
     git::git_init()?;
@@ -69,19 +95,7 @@ pub fn scaffold_cwd(canonical_id: &str) -> Result<()> {
     std::fs::write(".gitehr/ID", canonical_id)?;
     copy_binary_to_repo()?;
 
-    for entry in std::fs::read_dir(&template_path)? {
-        let entry = entry?;
-        let target_name = entry.file_name();
-        if entry.file_type()?.is_dir() {
-            dir::copy(entry.path(), ".", &CopyOptions::new())?;
-        } else {
-            fs_extra::file::copy(
-                entry.path(),
-                target_name,
-                &fs_extra::file::CopyOptions::new(),
-            )?;
-        }
-    }
+    write_template()?;
 
     Ok(())
 }
@@ -161,6 +175,50 @@ fn crockford_encode(bytes: &[u8]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Every file under `folder-structure/`, as `/`-separated relative paths.
+    fn template_files_on_disk(root: &Path, dir: &Path, out: &mut Vec<String>) {
+        for entry in std::fs::read_dir(dir).unwrap() {
+            let entry = entry.unwrap();
+            let path = entry.path();
+            if entry.file_type().unwrap().is_dir() {
+                template_files_on_disk(root, &path, out);
+            } else {
+                let relative = path.strip_prefix(root).unwrap();
+                out.push(
+                    relative
+                        .components()
+                        .map(|c| c.as_os_str().to_str().unwrap())
+                        .collect::<Vec<_>>()
+                        .join("/"),
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn embedded_template_matches_folder_structure() {
+        // The template is embedded at build time, so scaffolding must not
+        // depend on the source tree existing where the binary runs.
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .unwrap()
+            .join("folder-structure");
+        let mut on_disk = Vec::new();
+        template_files_on_disk(&root, &root, &mut on_disk);
+        on_disk.sort();
+
+        let embedded: Vec<String> = TEMPLATE.iter().map(|(p, _)| p.to_string()).collect();
+        assert_eq!(embedded, on_disk);
+        assert!(embedded.contains(&".gitehr/README.md".to_string()));
+        for (relative, contents) in TEMPLATE {
+            assert_eq!(
+                *contents,
+                std::fs::read(root.join(relative)).unwrap().as_slice(),
+                "embedded {relative} differs from folder-structure"
+            );
+        }
+    }
 
     #[test]
     fn slugify_handles_names_and_pets() {
