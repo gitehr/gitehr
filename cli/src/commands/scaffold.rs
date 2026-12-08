@@ -31,8 +31,12 @@ fn ensure_template() -> Result<()> {
     Ok(())
 }
 
-/// Write the embedded template into the current directory.
+/// Write the embedded template into the current directory. Each file must not
+/// already exist: scaffolding has just written `.gitehr/ID` and friends, and a
+/// template file of the same name must fail loudly rather than replace them.
 fn write_template() -> Result<()> {
+    use std::io::Write;
+
     for (relative, contents) in TEMPLATE {
         let target = Path::new(relative);
         if let Some(parent) = target.parent()
@@ -41,7 +45,11 @@ fn write_template() -> Result<()> {
             std::fs::create_dir_all(parent)
                 .with_context(|| format!("Failed to create {}", parent.display()))?;
         }
-        std::fs::write(target, contents)
+        std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(target)
+            .and_then(|mut file| file.write_all(contents))
             .with_context(|| format!("Failed to write {}", target.display()))?;
     }
     Ok(())
