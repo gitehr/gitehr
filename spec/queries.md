@@ -78,3 +78,17 @@ Decide whether the variable should also locate the Store (its parent directory b
 ADR-0007 says MCP drafts are not part of the record until a human approves them, and the journal spec said entry references resolve against committed entries. In practice every reader works from the files in `journal/`: `journal list` lists pending drafts and audit drafts, `LATEST` can resolve to one, and `document` reference lookups read their front matter. Nothing marks them as drafts in that output. Verified 2026-12-05; the docs now describe this behaviour.
 
 Decide whether ordinary readers (`journal list`, entry references, `journal show`, Document reference lookups, MCP read resources, the GUI) should skip entries marked `mcp_draft: true`, show them flagged as pending, or keep the current behaviour with `journal drafts` as the only place they are distinguished.
+
+## Q9 - Repository template in the crates.io package
+
+**Blocks:** [R90](roadmap.md#r90-let-installed-binaries-scaffold-repositories)
+
+`gitehr store init` and `store add` now scaffold from a copy of `folder-structure/` embedded at build time, so release binaries work. The crates.io package of the `gitehr` crate cannot include `folder-structure/`, which sits at the workspace root outside the crate, so `cargo install gitehr` builds a binary that refuses to create repositories (it says so and points to the release binaries). Verified 2026-12-08 with `cargo publish --dry-run`, which warns that the template is missing.
+
+Options:
+
+- Move `folder-structure/` into `cli/`, so the crate owns its template and packages it. One-time path change in nine files (`build.rs`, three tests, two specs, `spec/agents.md`, the developer-workflow doc, the roadmap); the published crate stays identical to the tagged source.
+- Copy the template into the crate during the publish job. No layout change, but the published crate then differs from the tagged source and needs `--allow-dirty`.
+- Treat `cargo install` as unsupported for creating repositories and say so in the install docs.
+
+The first is the most conventional and keeps builds reproducible.

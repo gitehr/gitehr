@@ -34,6 +34,10 @@ A `gitehr store` subcommand could not find a Store in the current directory or a
 
 The directory already contains a repository. Use a different, empty directory for a new record.
 
+### `This gitehr build does not include the repository template, so it cannot create repositories.`
+
+`gitehr store init` and `gitehr store add` write a template of folders and starter files into each new subject repository. Release binaries carry that template inside the binary. A build from the crates.io package (`cargo install gitehr`) cannot include it, because the template lives outside the `gitehr` crate, so that build refuses before creating anything. Install a [release binary](cli.md), or build from a GitEHR source checkout. Other commands work normally in existing repositories.
+
 ## Journal errors
 
 ### `Aborting: the journal entry is empty.`
