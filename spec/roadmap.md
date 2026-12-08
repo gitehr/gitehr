@@ -127,3 +127,4 @@ These standards are important but deliberately sequenced after the core patient-
 - [ ] **R21 - Add AQL support and the conformance manifest/OPTIONS surface.**
 - [ ] **R22 - Add openEHR conformance tests and implementation documentation.**
 - [ ] **R5 - Add `gitehr export`:** generate standardised FHIR, EHRxF, and openEHR export bundles from a repository (see [`fhir-openehr.md`](fhir-openehr.md) and [`long-term-ideas.md`](long-term-ideas.md)).
+- [ ] **R92 - Add an OMOP research export plugin:** a separately installed `gitehr-omop` plugin that turns a researcher's request into a minimal OMOP CDM v5.4 extract, through the FHIR export (R5) and the HL7 FHIR to OMOP Implementation Guide, with guardrails that refuse whole-record, wildcard and free-text requests, a preview the patient confirms, and a disclosure entry in the journal for every export (see [`omop-research-export.md`](omop-research-export.md)). Depends on R5, R11, R63 and R66.

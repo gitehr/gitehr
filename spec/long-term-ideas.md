@@ -357,7 +357,7 @@ This requires cultural shift, not just technical standards.
 
 GitEHR's core strength - that a patient can hold and share their entire record as a single portable repository - is also a risk to acknowledge and design against. If sharing a complete medical history becomes trivially easy, parties who should not have blanket access may pressure patients to grant it: insurers requesting full record access as a condition of cover, employers, or others with asymmetric power over the patient. The same property that empowers patients can be turned against them through coercion or "consent" that is not truly free.
 
-Mitigations to design for: granular, time-limited, purpose-scoped sharing rather than all-or-nothing repository access; clear provenance of what was shared, with whom, and why (the journal can record disclosures); and patient-facing guidance about the implications of granting access. This is a societal and regulatory problem as much as a technical one, and GitEHR should not pretend the technical capability is neutral.
+Mitigations to design for: granular, time-limited, purpose-scoped sharing rather than all-or-nothing repository access; clear provenance of what was shared, with whom, and why (the journal can record disclosures; [`omop-research-export.md`](omop-research-export.md) applies this to research extracts); and patient-facing guidance about the implications of granting access. This is a societal and regulatory problem as much as a technical one, and GitEHR should not pretend the technical capability is neutral.
 
 ### Alignment with the Quintuple Aims
 
