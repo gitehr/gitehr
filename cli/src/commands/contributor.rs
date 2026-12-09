@@ -4,7 +4,7 @@
 use anyhow::Result;
 use rand::RngExt;
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::fs;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
@@ -20,12 +20,20 @@ pub struct Contributor {
     pub enabled: bool,
     pub active: bool,
     pub added_at: String,
+    /// Fields this version does not model, kept so rewriting the file never
+    /// erases data written by a newer GitEHR (R91).
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, serde_json::Value>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct ContributorConfig {
     pub contributors: HashMap<String, Contributor>,
     pub current_contributor: Option<String>,
+    /// Fields this version does not model, kept so rewriting the file never
+    /// erases data written by a newer GitEHR (R91).
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, serde_json::Value>,
 }
 
 fn get_config_path() -> PathBuf {
@@ -108,6 +116,7 @@ pub fn add_contributor(
         enabled: true,
         active: false,
         added_at: chrono::Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string(),
+        extra: BTreeMap::new(),
     };
 
     config.contributors.insert(id.to_string(), contributor);

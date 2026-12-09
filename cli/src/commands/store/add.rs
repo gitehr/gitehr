@@ -39,8 +39,13 @@ pub fn run(name: Option<&str>, identifiers: Vec<(String, String)>) -> Result<()>
         updated_at: now.clone(),
         identifiers: identifiers
             .into_iter()
-            .map(|(id_type, value)| MpiIdentifier { id_type, value })
+            .map(|(id_type, value)| MpiIdentifier {
+                id_type,
+                value,
+                extra: Default::default(),
+            })
             .collect(),
+        extra: Default::default(),
     });
     mpi.updated_at = now;
     save_mpi(&mpi)?;

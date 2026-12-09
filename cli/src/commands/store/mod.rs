@@ -4,6 +4,7 @@
 use anyhow::{Context, Result, bail};
 use clap::Subcommand;
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::PathBuf;
 
@@ -197,6 +198,10 @@ pub struct MpiInfo {
     pub version: u32,
     pub updated_at: String,
     pub patients: Vec<MpiPatient>,
+    /// Fields this version does not model, kept so rewriting the file never
+    /// erases data written by a newer GitEHR (R91).
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, serde_json::Value>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -209,6 +214,10 @@ pub struct MpiPatient {
     pub merged_into: Option<String>,
     pub updated_at: String,
     pub identifiers: Vec<MpiIdentifier>,
+    /// Fields this version does not model, kept so rewriting the file never
+    /// erases data written by a newer GitEHR (R91).
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, serde_json::Value>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -216,4 +225,8 @@ pub struct MpiIdentifier {
     #[serde(rename = "type")]
     pub id_type: String,
     pub value: String,
+    /// Fields this version does not model, kept so rewriting the file never
+    /// erases data written by a newer GitEHR (R91).
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, serde_json::Value>,
 }

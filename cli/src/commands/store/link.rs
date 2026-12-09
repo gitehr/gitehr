@@ -40,6 +40,7 @@ pub fn run(subject: &str, id_type: String, value: &str) -> Result<()> {
     target.identifiers.push(MpiIdentifier {
         id_type: id_type.clone(),
         value: value.to_string(),
+        extra: Default::default(),
     });
     target.updated_at = chrono::Utc::now().to_rfc3339();
     mpi.updated_at = chrono::Utc::now().to_rfc3339();

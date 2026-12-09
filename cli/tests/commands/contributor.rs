@@ -327,3 +327,26 @@ fn test_contributor_operations_fail_without_gitehr() -> Result<()> {
 
     Ok(())
 }
+
+#[test]
+#[serial]
+fn contributor_rewrites_keep_unrecognised_fields() -> Result<()> {
+    let _temp_dir = setup();
+    add_contributor("alice", "Alice", None, None, None)?;
+
+    // Fields a newer GitEHR might write, at the top level and on a contributor.
+    let path = ".gitehr/contributors.json";
+    let mut config: serde_json::Value = serde_json::from_str(&fs::read_to_string(path)?)?;
+    config["signing_policy"] = serde_json::json!("required");
+    config["contributors"]["alice"]["gmc_number"] = serde_json::json!("1234567");
+    fs::write(path, config.to_string())?;
+
+    // Any rewrite by this version must keep them.
+    add_contributor("bob", "Bob", None, None, None)?;
+    activate_contributor("alice")?;
+
+    let config: serde_json::Value = serde_json::from_str(&fs::read_to_string(path)?)?;
+    assert_eq!(config["signing_policy"], "required");
+    assert_eq!(config["contributors"]["alice"]["gmc_number"], "1234567");
+    Ok(())
+}

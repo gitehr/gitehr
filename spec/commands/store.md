@@ -4,6 +4,8 @@
 
 Manage a GitEHR **Store**: a directory of subject repos plus a `gitehr-mpi.json` index (the MPI). GitEHR is Store-first - see [ADR-0005](../adr/0005-store-first-model.md). Implemented in `cli/src/commands/store/` and `cli/src/commands/scaffold.rs`.
 
+Every subcommand that rewrites `gitehr-mpi.json` keeps fields it does not recognise, at the top level, on each subject and on each identifier, so an older CLI never erases data written by a newer one.
+
 ## `gitehr store init [name]`
 
 Bootstrap a new Store in the current (empty) directory. Behaviour:
