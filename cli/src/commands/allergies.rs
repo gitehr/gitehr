@@ -5,6 +5,8 @@ use anyhow::Result;
 use chrono::Utc;
 use clap::{Subcommand, ValueEnum};
 use serde::{Deserialize, Serialize};
+use serde_yaml_ng::Value as YamlValue;
+use std::collections::BTreeMap;
 use uuid::Uuid;
 
 use super::typed_state::{Confidence, EvidenceLevel, Provenance, SourceType};
@@ -102,12 +104,16 @@ pub struct Allergy {
     pub note: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provenance: Option<Provenance>,
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, YamlValue>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct AllergiesState {
     #[serde(default)]
     pub allergies: Vec<Allergy>,
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, YamlValue>,
 }
 
 pub fn run(command: AllergyCommands) -> Result<()> {
@@ -202,6 +208,7 @@ pub fn add(
         inactive_reason: None,
         note: note.and_then(cleaned_str),
         provenance,
+        extra: BTreeMap::new(),
     };
 
     let mut state = load()?;

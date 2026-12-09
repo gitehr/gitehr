@@ -6,6 +6,8 @@ use chrono::Utc;
 use clap::Subcommand;
 use serde::{Deserialize, Serialize};
 use serde_json::Value as JsonValue;
+use serde_yaml_ng::Value as YamlValue;
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 use uuid::Uuid;
 
@@ -119,12 +121,16 @@ pub struct Vaccination {
     pub fhir_r4: Option<JsonValue>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provenance: Option<Provenance>,
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, YamlValue>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct VaccinationsState {
     #[serde(default)]
     pub vaccinations: Vec<Vaccination>,
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, YamlValue>,
 }
 
 #[derive(Debug, Clone)]
@@ -272,6 +278,7 @@ pub fn add(input: VaccinationInput) -> Result<Vaccination> {
         note: input.note.as_deref().and_then(cleaned_str),
         fhir_r4,
         provenance: input.provenance,
+        extra: BTreeMap::new(),
     };
 
     let mut state = load()?;

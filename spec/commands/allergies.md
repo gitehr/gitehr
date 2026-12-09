@@ -14,6 +14,8 @@ leading or trailing whitespace, or are duplicated, before listing or changing
 anything. Commands match ids exactly and change the first match, so such an id
 could never be addressed, or a command could change the wrong `allergies` entry.
 
+Unrecognised YAML fields, on a record or at the top level of the front matter, are preserved when a command rewrites the file, so fields written by a newer GitEHR version survive. They appear in `--json` output. Fields inside a nested `provenance` block are not yet preserved (R93).
+
 ### `gitehr allergies list [--json] [--all]`
 
 Lists active allergies by default. With `--all`, includes inactive entries.
