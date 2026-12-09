@@ -195,3 +195,28 @@ fn allergy_mutations_refuse_duplicate_stored_ids() -> Result<()> {
         inactive(&first.id, None).map(|_| ())
     })
 }
+
+/// R91: a field this CLI does not recognise, whether on a record or at the top
+/// of the front matter, must survive the next write instead of being erased.
+#[test]
+#[serial]
+fn allergy_rewrite_preserves_unrecognised_fields() -> Result<()> {
+    let _temp_dir = setup_with_git()?;
+    add("Penicillin", "Rash", AllergySeverity::High, None, None)?;
+    let path = "state/allergies.md";
+    let seeded = fs::read_to_string(path)?
+        .replacen("---\n", "---\nfuture_top_level: kept\n", 1)
+        .replacen("- id: ", "- future_record_field: kept\n  id: ", 1);
+    assert!(seeded.contains("future_record_field"), "{seeded}");
+    fs::write(path, &seeded)?;
+    std::process::Command::new("git")
+        .args(["commit", "-am", "Hand-edit state"])
+        .output()?;
+
+    add("Penicillin", "Rash", AllergySeverity::High, None, None)?;
+
+    let content = fs::read_to_string(path)?;
+    assert!(content.contains("future_top_level: kept"), "{content}");
+    assert!(content.contains("future_record_field: kept"), "{content}");
+    Ok(())
+}

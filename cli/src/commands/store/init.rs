@@ -46,7 +46,9 @@ pub fn run(name: Option<&str>) -> Result<()> {
             merged_into: None,
             updated_at: now,
             identifiers: Vec::new(),
+            extra: Default::default(),
         }],
+        extra: Default::default(),
     };
     fs::write(mpi_path()?, serde_json::to_string_pretty(&mpi)?)?;
 

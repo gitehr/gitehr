@@ -25,6 +25,8 @@ All subcommands require the current directory to be a GitEHR repository.
 `state/acquisitions.md` is YAML front matter with a top-level `acquisitions`
 array. Each entry is one acquisition request.
 
+Unrecognised YAML fields, on a record or at the top level of the front matter, are preserved when a command rewrites the file, so fields written by a newer GitEHR version survive. They appear in `--json` output.
+
 ```yaml
 ---
 acquisitions:

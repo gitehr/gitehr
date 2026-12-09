@@ -54,6 +54,7 @@ Behavior:
 
 - Reads any existing `state/demographics.md`, updates only fields supplied on the
   command line, then writes the file back as YAML front matter.
+- Preserves top-level YAML fields it does not recognise, so fields written by a newer GitEHR version survive an update. Unrecognised fields inside an `identifiers` entry are not yet preserved (R93).
 - Validates that `--date-of-birth` is a valid calendar date in exact, zero-padded `YYYY-MM-DD` format; unpadded, signed or whitespace-padded values are refused.
 - Stages `state/demographics.md`, writes a journal entry describing the state
   change, and commits both together in an isolated commit, leaving unrelated

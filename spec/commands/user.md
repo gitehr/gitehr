@@ -4,7 +4,7 @@
 
 Manage users in `.gitehr/contributors.json` and set the active author for journal entries.
 
-All subcommands resolve the subject repository from the current directory (nearest `.gitehr/` ancestor, or the sole subject at a single-subject Store root). They only rewrite `.gitehr/contributors.json` and create no Git commit or journal entry.
+All subcommands resolve the subject repository from the current directory (nearest `.gitehr/` ancestor, or the sole subject at a single-subject Store root). They only rewrite `.gitehr/contributors.json` and create no Git commit or journal entry. Fields the CLI does not recognise, at the top level or on a contributor, are kept when the file is rewritten.
 
 ### `gitehr user create`
 

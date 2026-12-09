@@ -5,6 +5,8 @@ use anyhow::Result;
 use chrono::{Months, NaiveDate, Utc};
 use clap::{Subcommand, ValueEnum};
 use serde::{Deserialize, Serialize};
+use serde_yaml_ng::Value as YamlValue;
+use std::collections::BTreeMap;
 use uuid::Uuid;
 
 use super::{contributor, typed_state};
@@ -152,12 +154,16 @@ pub struct Acquisition {
     pub notes: Option<String>,
     pub recorded_at: String,
     pub recorded_by: Option<String>,
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, YamlValue>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct AcquisitionsState {
     #[serde(default)]
     pub acquisitions: Vec<Acquisition>,
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, YamlValue>,
 }
 
 #[derive(Debug, Clone)]
@@ -330,6 +336,7 @@ pub fn add(input: AcquisitionInput) -> Result<Acquisition> {
         notes: input.notes.as_deref().and_then(cleaned_str),
         recorded_at: now.to_rfc3339(),
         recorded_by: contributor::get_current_contributor(),
+        extra: BTreeMap::new(),
     };
 
     let mut state = load()?;

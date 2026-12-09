@@ -210,3 +210,31 @@ fn demographics_update_rejects_noncanonical_date_of_birth() -> Result<()> {
     assert!(parsed_entries()?.is_empty());
     Ok(())
 }
+
+/// R91: a field this CLI does not recognise must survive the next write
+/// instead of being erased.
+#[test]
+#[serial]
+fn demographics_rewrite_preserves_unrecognised_fields() -> Result<()> {
+    let _temp_dir = setup_with_git()?;
+    update(DemographicsUpdate {
+        full_name: Some("Alex Smith".to_string()),
+        ..DemographicsUpdate::default()
+    })?;
+    let path = "state/demographics.md";
+    let seeded = fs::read_to_string(path)?.replacen("---\n", "---\nfuture_top_level: kept\n", 1);
+    fs::write(path, &seeded)?;
+    std::process::Command::new("git")
+        .args(["commit", "-am", "Hand-edit state"])
+        .output()?;
+
+    update(DemographicsUpdate {
+        preferred_name: Some("Alex".to_string()),
+        ..DemographicsUpdate::default()
+    })?;
+
+    let content = fs::read_to_string(path)?;
+    assert!(content.contains("future_top_level: kept"), "{content}");
+    assert_eq!(load()?.extra["future_top_level"].as_str(), Some("kept"));
+    Ok(())
+}

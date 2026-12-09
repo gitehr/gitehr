@@ -4,6 +4,8 @@
 use anyhow::Result;
 use clap::Subcommand;
 use serde::{Deserialize, Serialize};
+use serde_yaml_ng::Value as YamlValue;
+use std::collections::BTreeMap;
 
 use super::typed_state;
 
@@ -56,6 +58,8 @@ pub struct Demographics {
     pub nhs_number: Option<String>,
     #[serde(default)]
     pub identifiers: Vec<Identifier>,
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, YamlValue>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

@@ -20,6 +20,8 @@ free text.
 `family_history` array. Each entry is one condition in one relative: a relative
 with two conditions is recorded as two entries.
 
+Unrecognised YAML fields, on a record or at the top level of the front matter, are preserved when a command rewrites the file, so fields written by a newer GitEHR version survive. They appear in `--json` output. Fields inside a nested `provenance` block are not yet preserved (R93).
+
 Minimum useful record:
 
 ```yaml

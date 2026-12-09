@@ -444,6 +444,7 @@ fn store_merge_refuses_identifier_conflicts() -> Result<()> {
             p.identifiers.push(store::MpiIdentifier {
                 id_type: "NHS".to_string(),
                 value: "1111111111".to_string(),
+                extra: Default::default(),
             });
         }
     }
@@ -525,4 +526,38 @@ fn store_init_scaffolds_fhir_layout() -> Result<()> {
     assert!(fhir.join("resources").is_dir(), "resources/ should exist");
     assert!(fhir.join("indexes").is_dir(), "indexes/ should exist");
     Ok(())
+}
+
+#[test]
+fn store_mpi_rewrites_keep_unrecognised_fields() {
+    let store_root = tempdir().unwrap();
+    let run = |args: &[&str]| {
+        gitehr()
+            .args(args)
+            .current_dir(store_root.path())
+            .output()
+            .unwrap()
+    };
+    assert!(run(&["store", "init", "rex"]).status.success());
+    assert!(run(&["store", "link", "rex", "NHS:111"]).status.success());
+
+    // Fields a newer GitEHR might write, at every level of the MPI.
+    let mpi_path = store_root.path().join("gitehr-mpi.json");
+    let mut mpi: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(&mpi_path).unwrap()).unwrap();
+    mpi["store_label"] = serde_json::json!("Smith household");
+    mpi["patients"][0]["display_name"] = serde_json::json!("Rex");
+    mpi["patients"][0]["identifiers"][0]["verified_at"] = serde_json::json!("2026-12-01");
+    fs::write(&mpi_path, mpi.to_string()).unwrap();
+
+    // Any rewrite by this version must keep them.
+    assert!(run(&["store", "link", "rex", "MRN:9"]).status.success());
+    assert!(run(&["store", "add", "fido"]).status.success());
+
+    let mpi: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(&mpi_path).unwrap()).unwrap();
+    assert_eq!(mpi["store_label"], "Smith household");
+    let rex = &mpi["patients"][0];
+    assert_eq!(rex["display_name"], "Rex");
+    assert_eq!(rex["identifiers"][0]["verified_at"], "2026-12-01");
 }
