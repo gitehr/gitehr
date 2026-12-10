@@ -3,7 +3,8 @@
 
 use anyhow::{Context, Result};
 use serde::{Serialize, de::DeserializeOwned};
-use std::collections::BTreeSet;
+use serde_yaml_ng::Value as YamlValue;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -357,6 +358,7 @@ fn resolve_document_ref(path: &str) -> Result<journal::DocumentRef> {
             .join("/"),
         sha256,
         original_filename: None,
+        extra: BTreeMap::new(),
     })
 }
 
@@ -370,6 +372,10 @@ pub struct Provenance {
     pub document_ref: Option<journal::DocumentRef>,
     pub evidence_level: Option<EvidenceLevel>,
     pub confidence: Option<Confidence>,
+    /// Fields this version does not model, kept so rewriting a state file
+    /// never erases provenance written by a newer GitEHR (R93).
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, YamlValue>,
 }
 
 impl Provenance {
@@ -410,6 +416,7 @@ impl Provenance {
             document_ref,
             evidence_level,
             confidence,
+            extra: BTreeMap::new(),
         };
         Ok((provenance != Provenance::default()).then_some(provenance))
     }

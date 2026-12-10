@@ -220,3 +220,51 @@ fn allergy_rewrite_preserves_unrecognised_fields() -> Result<()> {
     assert!(content.contains("future_record_field: kept"), "{content}");
     Ok(())
 }
+
+/// R93: a field this CLI does not recognise inside a nested `provenance` block
+/// must survive the next write instead of being erased. `Provenance` is shared
+/// by every typed-state family, so one family covers them all.
+#[test]
+#[serial]
+fn allergy_rewrite_preserves_unrecognised_provenance_fields() -> Result<()> {
+    use gitehr::commands::typed_state::{Provenance, SourceType};
+
+    let _temp_dir = setup_with_git()?;
+    let provenance = Provenance::from_parts(Some(SourceType::Sar), None, None, None, None, None)?;
+    add(
+        "Penicillin",
+        "Rash",
+        AllergySeverity::High,
+        None,
+        provenance,
+    )?;
+    let path = "state/allergies.md";
+    let original = fs::read_to_string(path)?;
+    let line = original
+        .lines()
+        .find(|line| line.trim_start() == "source_type: sar")
+        .expect("provenance written");
+    let indent = &line[..line.len() - line.trim_start().len()];
+    let seeded = original.replacen(
+        line,
+        &format!("{line}\n{indent}future_provenance_field: kept"),
+        1,
+    );
+    fs::write(path, &seeded)?;
+    std::process::Command::new("git")
+        .args(["commit", "-am", "Hand-edit state"])
+        .output()?;
+
+    add("Latex", "Hives", AllergySeverity::Low, None, None)?;
+
+    let content = fs::read_to_string(path)?;
+    assert!(
+        content.contains("future_provenance_field: kept"),
+        "{content}"
+    );
+    let stored = list(true)?;
+    let sourced = stored.iter().find(|a| a.agent == "Penicillin").unwrap();
+    let extra = &sourced.provenance.as_ref().unwrap().extra;
+    assert_eq!(extra["future_provenance_field"].as_str(), Some("kept"));
+    Ok(())
+}

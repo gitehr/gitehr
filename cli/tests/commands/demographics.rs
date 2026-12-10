@@ -5,7 +5,7 @@ use anyhow::Result;
 use serial_test::serial;
 use std::fs;
 
-use gitehr::commands::demographics::{DemographicsUpdate, load, update};
+use gitehr::commands::demographics::{DemographicsUpdate, Identifier, load, update};
 use gitehr::commands::journal::parsed_entries;
 
 fn setup_with_git() -> Result<tempfile::TempDir> {
@@ -236,5 +236,70 @@ fn demographics_rewrite_preserves_unrecognised_fields() -> Result<()> {
     let content = fs::read_to_string(path)?;
     assert!(content.contains("future_top_level: kept"), "{content}");
     assert_eq!(load()?.extra["future_top_level"].as_str(), Some("kept"));
+    Ok(())
+}
+
+/// R93: a field this CLI does not recognise inside an `identifiers` entry must
+/// survive the next write, including restating the same value, and must not
+/// stop the entry being matched by type when its value changes.
+#[test]
+#[serial]
+fn demographics_rewrite_preserves_unrecognised_identifier_fields() -> Result<()> {
+    let _temp_dir = setup_with_git()?;
+    update(DemographicsUpdate {
+        nhs_number: Some("1234567890".to_string()),
+        identifiers: vec![Identifier {
+            id_type: "MRN".to_string(),
+            value: "A1".to_string(),
+            extra: Default::default(),
+        }],
+        ..DemographicsUpdate::default()
+    })?;
+    let path = "state/demographics.md";
+    let original = fs::read_to_string(path)?;
+    let seeded = original
+        .replacen(
+            "- type: NHS\n",
+            "- type: NHS\n  future_nhs_field: kept\n",
+            1,
+        )
+        .replacen(
+            "- type: MRN\n",
+            "- type: MRN\n  future_mrn_field: kept\n",
+            1,
+        );
+    assert!(seeded.contains("future_nhs_field"), "{original}");
+    assert!(seeded.contains("future_mrn_field"), "{original}");
+    fs::write(path, &seeded)?;
+    std::process::Command::new("git")
+        .args(["commit", "-am", "Hand-edit state"])
+        .output()?;
+
+    // Restating the same NHS number keeps the entry's unrecognised fields.
+    update(DemographicsUpdate {
+        nhs_number: Some("1234567890".to_string()),
+        ..DemographicsUpdate::default()
+    })?;
+    let content = fs::read_to_string(path)?;
+    assert!(content.contains("future_nhs_field: kept"), "{content}");
+    assert!(content.contains("future_mrn_field: kept"), "{content}");
+
+    // A different MRN still replaces the entry of that type rather than adding
+    // a second one; the fields described the old identifier, so they go with it.
+    update(DemographicsUpdate {
+        identifiers: vec![Identifier {
+            id_type: "mrn".to_string(),
+            value: "B2".to_string(),
+            extra: Default::default(),
+        }],
+        ..DemographicsUpdate::default()
+    })?;
+    let demographics = load()?;
+    assert_eq!(demographics.identifiers.len(), 2);
+    let nhs = &demographics.identifiers[0];
+    assert_eq!(nhs.extra["future_nhs_field"].as_str(), Some("kept"));
+    let mrn = &demographics.identifiers[1];
+    assert_eq!(mrn.value, "B2");
+    assert!(mrn.extra.is_empty());
     Ok(())
 }

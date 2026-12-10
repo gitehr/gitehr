@@ -19,7 +19,7 @@ The command also has spelling aliases:
 `state/vaccinations.md` is YAML front matter with a top-level `vaccinations`
 array. Each entry is one administered vaccination or immunisation.
 
-Unrecognised YAML fields, on a record or at the top level of the front matter, are preserved when a command rewrites the file, so fields written by a newer GitEHR version survive. They appear in `--json` output. Fields inside a nested `provenance` block are not yet preserved (R93).
+Unrecognised YAML fields, on a record or at the top level of the front matter, are preserved when a command rewrites the file, so fields written by a newer GitEHR version survive. They appear in `--json` output. This includes fields inside a nested `provenance` block (R93).
 
 Minimum useful record:
 

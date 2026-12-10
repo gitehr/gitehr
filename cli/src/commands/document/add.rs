@@ -129,6 +129,7 @@ pub fn run_many_with_sources(
             path: document.path.clone(),
             sha256: document.sha256.clone(),
             original_filename: Some(document.original_filename.clone()),
+            extra: Default::default(),
         })
         .collect();
     let stored_paths: Vec<&str> = stored_documents
