@@ -6,6 +6,7 @@ use chrono::{DateTime, Utc};
 use clap::Subcommand;
 use serde::{Deserialize, Serialize};
 use std::{
+    collections::BTreeMap,
     fs,
     io::Write,
     path::{Path, PathBuf},
@@ -126,6 +127,11 @@ pub struct DocumentRef {
     pub sha256: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub original_filename: Option<String>,
+    /// Fields this version does not model, kept so rewriting a typed-state
+    /// file never erases a `provenance.document_ref` field written by a newer
+    /// GitEHR (R93).
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, serde_yaml_ng::Value>,
 }
 
 /// Parsed journal entry with metadata and content

@@ -530,3 +530,53 @@ fn medication_mutations_refuse_duplicate_stored_ids() -> Result<()> {
         stop(&first.id, None, None).map(|_| ())
     })
 }
+
+/// R93: a field this CLI does not recognise inside `provenance.document_ref`
+/// (the reference to the Document substantiating a fact) must survive the next
+/// write. `DocumentRef` is nested inside the shared `Provenance` block.
+#[test]
+#[serial]
+fn medication_rewrite_preserves_unrecognised_document_ref_fields() -> Result<()> {
+    use gitehr::commands::typed_state::{Provenance, SourceType};
+
+    let _temp_dir = setup_with_git()?;
+    std::fs::create_dir_all("documents")?;
+    std::fs::write("documents/letter.txt", b"hello")?;
+    let mut input = medication_input();
+    input.provenance = Provenance::from_parts(
+        Some(SourceType::Sar),
+        None,
+        None,
+        Some("documents/letter.txt"),
+        None,
+        None,
+    )?;
+    add(input)?;
+
+    let path = "state/medications.md";
+    let original = std::fs::read_to_string(path)?;
+    let line = original
+        .lines()
+        .find(|line| line.trim_start().starts_with("sha256: "))
+        .expect("document_ref written");
+    let indent = &line[..line.len() - line.trim_start().len()];
+    std::fs::write(
+        path,
+        original.replacen(line, &format!("{line}\n{indent}page: 3"), 1),
+    )?;
+    std::process::Command::new("git")
+        .args(["commit", "-am", "Hand-edit state"])
+        .output()?;
+
+    let mut second = medication_input();
+    second.name = "Atorvastatin".to_string();
+    add(second)?;
+
+    let stored = list(true)?;
+    let document_ref = stored
+        .iter()
+        .find_map(|m| m.provenance.as_ref()?.document_ref.as_ref())
+        .expect("document_ref kept");
+    assert_eq!(document_ref.extra["page"].as_u64(), Some(3));
+    Ok(())
+}

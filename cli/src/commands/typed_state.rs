@@ -358,6 +358,7 @@ fn resolve_document_ref(path: &str) -> Result<journal::DocumentRef> {
             .join("/"),
         sha256,
         original_filename: None,
+        extra: BTreeMap::new(),
     })
 }
 
