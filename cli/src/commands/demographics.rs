@@ -67,6 +67,12 @@ pub struct Identifier {
     #[serde(rename = "type")]
     pub id_type: String,
     pub value: String,
+    /// Fields this version does not model, kept so rewriting the file never
+    /// erases identifier data written by a newer GitEHR (R93). Identifiers
+    /// are matched by type alone in [`upsert_identifier`], never by derived
+    /// equality, so these fields cannot affect de-duplication.
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, YamlValue>,
 }
 
 #[derive(Debug, Default)]
@@ -178,6 +184,7 @@ fn apply(update: DemographicsUpdate, demographics: &mut Demographics) {
             Identifier {
                 id_type: "NHS".to_string(),
                 value,
+                extra: BTreeMap::new(),
             },
         );
     }
@@ -198,14 +205,22 @@ fn parse_identifier(raw: &str) -> Result<Identifier> {
     Ok(Identifier {
         id_type: id_type.to_string(),
         value: value.to_string(),
+        extra: BTreeMap::new(),
     })
 }
 
-fn upsert_identifier(identifiers: &mut Vec<Identifier>, identifier: Identifier) {
+/// Adds `identifier`, or replaces the stored one of the same type (matched
+/// case-insensitively). Re-supplying the same value keeps the stored entry's
+/// unrecognised fields, so restating an unchanged NHS number does not erase
+/// them; a different value is a different identifier and replaces the entry.
+fn upsert_identifier(identifiers: &mut Vec<Identifier>, mut identifier: Identifier) {
     if let Some(existing) = identifiers
         .iter_mut()
         .find(|existing| existing.id_type.eq_ignore_ascii_case(&identifier.id_type))
     {
+        if existing.value == identifier.value {
+            identifier.extra = std::mem::take(&mut existing.extra);
+        }
         *existing = identifier;
     } else {
         identifiers.push(identifier);
