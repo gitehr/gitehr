@@ -61,6 +61,26 @@ jobs:
         env:
           GITEHR_BIN: target/debug/gitehr
 
+  # The voice crates link the native sherpa-onnx runtime, so they sit outside
+  # the default workspace members and the job above. s/test-voice fetches the
+  # runtime and a small model, each checked against a pinned SHA-256, and
+  # runs the model-backed tests too.
+  voice:
+    name: voice (clippy, test with a model)
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Rust toolchain (stable, with clippy)
+        run: |
+          rustup toolchain install stable --profile minimal --component clippy
+          rustup default stable
+
+      - name: Lint and test the voice crates
+        run: s/test-voice
+
   workflow-security:
     name: GitHub Actions security
     runs-on: ubuntu-26.04

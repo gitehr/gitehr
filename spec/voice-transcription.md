@@ -2,7 +2,7 @@
 
 # Voice transcription
 
-*Status: proposal, not implemented. Phase 1 (dictation) is the current top priority, tracked as [R96](roadmap.md). Phase 2 (ambient transcription) is R97, blocked on [Q10](queries.md#q10-ambient-recording-consent-and-audio-retention). Phase 3 (drafting an entry from a transcript) is R98, blocked on [Q11](queries.md#q11-sending-transcripts-to-a-cloud-language-model).*
+*Status: Phase 1 is in progress ([R96](roadmap.md#voice)). The file-based transcription plugin can be built from source for synthetic testing. Phase 2 (ambient transcription) is R97, blocked on [Q10](queries.md#q10-ambient-recording-consent-and-audio-retention). Phase 3 (drafting an entry from a transcript) is R98, blocked on [Q11](queries.md#q11-sending-transcripts-to-a-cloud-language-model).*
 
 Speech-to-text models are now small and fast enough to run on an ordinary laptop's CPU, with a GPU as an optional speed-up. GitEHR should offer local transcription as a standard feature: it removes most of the typing from writing a journal entry, works offline, and keeps audio on the device.
 
@@ -53,6 +53,14 @@ The GUI captures audio in the Rust backend, not through the webview's media APIs
 - **Vocabulary:** where the model supports prompting (Whisper), a short clinical vocabulary prompt (drug names, abbreviations) improves accuracy.
 
 Done when a clinician can dictate a journal entry in the GUI with no network connection, on a CPU-only laptop, with acceptable speed shown by the benchmark.
+
+### Progress
+
+The first slice adds `voice-engine` and `gitehr-voice`. The plugin transcribes WAV files offline and prints text or JSON. `--add` opens a temporary draft and requires a separate confirmation before passing the edited text to `gitehr journal add --file -`. The input file is unchanged. No microphone capture or GUI control is included yet.
+
+The prototype uses NVIDIA Parakeet TDT 0.6B v3 (CC-BY-4.0) and the smaller English-only Moonshine Tiny (MIT). Parakeet is the provisional default; Moonshine makes a smaller test dependency and provides no confidence scores. Whisper is still a candidate. Neither prototype model has been validated for clinical use. On the synthetic fixture, Parakeet heard “ramipril” as “from April” above the warning threshold, and Moonshine heard “no chest pain” as “snow chest pain”. Do not assume that confidence flags catch these errors. A small vocabulary-biasing experiment corrected “ramipril” at some weights but inserted the drug name repeatedly at a higher weight; keep biasing off until evaluated on a wider test set, including clips where the word is absent.
+
+The official sherpa-onnx 2.0.4 Rust bindings (Apache-2.0) link a native runtime. Upstream's build script can download that runtime without checking its digest; GitEHR's repository build instead points it at a local archive verified by `s/fetch-sherpa-onnx`. The two crates are outside the default workspace build and release packaging. `s/test-voice` checks the engine and plugin with a pinned model on Linux. Model downloads are opt-in and checked against pinned archive digests before extraction. The model directory is trusted local storage, not intended for shared or untrusted files.
 
 ## Phase 2: ambient transcription (R97)
 

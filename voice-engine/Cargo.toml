@@ -1,0 +1,32 @@
+# SPDX-FileCopyrightText: 2026 Marcus Baw and Baw Medical Ltd
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+[package]
+name = "voice-engine"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "On-device speech-to-text for clinical dictation, built on sherpa-onnx"
+readme = "README.md"
+publish = false
+
+[package.metadata.dist]
+dist = false
+
+[dependencies]
+anyhow.workspace = true
+bzip2 = "0.6.1"
+hound = "3.5.1"
+serde.workspace = true
+sha2.workspace = true
+# Exact pin: s/fetch-sherpa-onnx pins the SHA-256 of the native archive for
+# this release, and a test checks the two versions agree.
+sherpa-onnx = "=2.0.4"
+tar = "0.4.46"
+tempfile.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
