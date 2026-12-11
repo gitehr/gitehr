@@ -27,6 +27,7 @@ This is the real gap and the only place a future `verify` earns its keep. Git wi
 Not a content hasher. A future `gitehr verify` walks the Git history and asserts GitEHR's invariants:
 
 - **Append-only:** every commit that touches `journal/` only adds entries - none are modified or deleted (ADR-0002).
+- **Write-once Documents:** no commit changes the content of a committed file under `documents/` or `imaging/`. Removal is not yet checked (see the open question below).
 - **Monotonic ordering:** journal filenames are time-ordered; history only ever appends.
 - **No history rewrite:** the history is a fast-forward of the last known-good ref / the remote (force-push and rebase detection).
 - **Authorised authorship (once signing lands):** every journal commit is signed by an enabled contributor in `.gitehr/contributors.json`.

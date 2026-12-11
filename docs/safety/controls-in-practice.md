@@ -10,12 +10,13 @@ The [safety overview](safety.md) explains the architectural argument. This page 
 gitehr verify
 ```
 
-This walks Git history and reports commits that modify, delete, or rename a `journal/` file; entries whose filename timestamps are out of order; and divergence from the upstream branch, including force-updated remote-tracking refs. It exits non-zero on findings, so it is suitable for scheduled jobs or CI.
+This walks Git history and reports commits that modify, delete, or rename a `journal/` file, or change the content of a committed Document under `documents/` or `imaging/`; entries whose filename timestamps are out of order; and divergence from the upstream branch, including force-updated remote-tracking refs. It exits non-zero on findings, so it is suitable for scheduled jobs or CI.
 
 What it does not do:
 
 - It is an advisory client-side audit. It cannot stop another writer; a server-side guardian is planned (R40).
 - It does not check Git object integrity. Run `git fsck` for that.
+- It does not report a removed Document, only a changed one. Whether a Document may be removed from the working tree is undecided.
 - It does not check authorship. Signing is planned work (R41, R69).
 - Merge commits are checked against their first parent, so entries merged from a concurrent writer can be reported. Review those findings rather than assuming tampering.
 - It does not establish that a later entry is an adequate clinical correction of an earlier one.

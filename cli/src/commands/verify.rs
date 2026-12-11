@@ -2,9 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! Client-side policy check over Git history (R40, see
-//! `spec/repository-verification.md`). Asserts two invariants: no commit ever
-//! modified, deleted, or renamed a committed journal entry (ADR-0002, the
-//! record only grows), and journal entries are added in timestamp order
+//! `spec/repository-verification.md`). Asserts three invariants: no commit
+//! ever modified, deleted, or renamed a committed journal entry (ADR-0002, the
+//! record only grows), no commit ever changed the content of a committed
+//! Document under `documents/` or `imaging/` (Documents are write-once), and
+//! journal entries are added in timestamp order
 //! (a new entry is never named earlier than one already in the record). It
 //! also flags likely history rewrites against the branch's upstream:
 //! divergence from it, or a forced update of its remote-tracking ref. Object
@@ -21,16 +23,38 @@ pub struct Violation {
     pub path: String,
 }
 
+/// Whether a change to `path` breaks the record's write-once rules. Any
+/// non-additive change to `journal/` does (ADR-0002). Under `documents/` and
+/// `imaging/`, a change to an existing file's content (`M`) or type (`T`) does,
+/// because Documents are write-once; deletions are not flagged there, since
+/// whether removing a Document from the working tree is allowed is still an
+/// open question in `spec/repository-verification.md`. Each directory's
+/// top-level `README.md` comes from the repository template and is not a
+/// Document.
+fn breaks_write_once(change: char, path: &[u8]) -> bool {
+    if path.starts_with(b"journal/") {
+        return change != 'A';
+    }
+    let Some(rest) = path
+        .strip_prefix(b"documents/")
+        .or_else(|| path.strip_prefix(b"imaging/"))
+    else {
+        return false;
+    };
+    rest != b"README.md" && matches!(change, 'M' | 'T')
+}
+
 /// Parse NUL-delimited `git log --name-status --no-renames` output into the
-/// journal changes that are not additions. `-z` preserves unusual pathnames
-/// instead of Git's quoted display form, so a pathname cannot evade the check.
+/// changes that break the write-once rules (see `breaks_write_once`). `-z`
+/// preserves unusual pathnames instead of Git's quoted display form, so a
+/// pathname cannot evade the check.
 fn parse_violations(log: &[u8]) -> Vec<Violation> {
     let mut violations = Vec::new();
     let mut commit = String::new();
     let mut pending_change = None;
     for field in log.split(|byte| *byte == b'\0') {
         if let Some(change) = pending_change.take() {
-            if change != 'A' && field.starts_with(b"journal/") {
+            if breaks_write_once(change, field) {
                 violations.push(Violation {
                     commit: commit.clone(),
                     change,
@@ -55,7 +79,8 @@ fn parse_violations(log: &[u8]) -> Vec<Violation> {
     violations
 }
 
-/// Walk the whole history and return every non-additive change to `journal/`.
+/// Walk the whole history and return every change that breaks the write-once
+/// rules for journal entries and Documents.
 pub fn check_append_only(dir: &Path) -> Result<Vec<Violation>> {
     let output = Command::new("git")
         .current_dir(dir)
@@ -68,6 +93,8 @@ pub fn check_append_only(dir: &Path) -> Result<Vec<Violation>> {
             "--format=%x01%H%x00",
             "--",
             "journal",
+            "documents",
+            "imaging",
         ])
         .output()
         .context("Failed to run git")?;
@@ -243,20 +270,22 @@ pub fn check_history_rewrite(dir: &Path) -> Result<Vec<String>> {
     Ok(findings)
 }
 
+fn describe(v: &Violation) -> String {
+    let kind = match v.change {
+        'M' => "modified",
+        'D' => "deleted",
+        'T' => "type-changed",
+        _ => "altered",
+    };
+    let short = &v.commit[..v.commit.len().min(12)];
+    format!("{} {} in commit {}", v.path, kind, short)
+}
+
 /// Run every check against the repository at `dir` and return one
 /// human-readable finding per problem; empty means the policy holds. Read-only.
 pub fn findings(dir: &Path) -> Result<Vec<String>> {
     let mut out = Vec::new();
-    for v in check_append_only(dir)? {
-        let kind = match v.change {
-            'M' => "modified",
-            'D' => "deleted",
-            'T' => "type-changed",
-            _ => "altered",
-        };
-        let short = &v.commit[..v.commit.len().min(12)];
-        out.push(format!("{} {} in commit {}", v.path, kind, short));
-    }
+    out.extend(check_append_only(dir)?.iter().map(describe));
     for v in check_monotonic_order(dir)? {
         let short = &v.commit[..v.commit.len().min(12)];
         out.push(format!(
@@ -285,19 +314,12 @@ pub fn run() -> Result<()> {
     }
     if violations.is_empty() && rewrites.is_empty() && misordered.is_empty() {
         println!(
-            "OK: no committed journal entry has been modified or deleted, and entries are in order."
+            "OK: no committed journal entry has been modified or deleted, no committed Document has been changed, and entries are in order."
         );
         return Ok(());
     }
     for v in &violations {
-        let kind = match v.change {
-            'M' => "modified",
-            'D' => "deleted",
-            'T' => "type-changed",
-            _ => "altered",
-        };
-        let short = &v.commit[..v.commit.len().min(12)];
-        eprintln!("FAIL: {} {} in commit {}", v.path, kind, short);
+        eprintln!("FAIL: {}", describe(v));
     }
     anyhow::bail!(
         "{} append-only violation(s), {} history-rewrite finding(s) and {} ordering violation(s)",
@@ -319,6 +341,22 @@ mod tests {
         assert_eq!(v[0].change, 'M');
         assert_eq!(v[1].change, 'D');
         assert_eq!(v[1].commit, "bbb");
+    }
+
+    #[test]
+    fn flags_changed_documents_but_not_added_or_deleted_ones() {
+        let log = b"\x01aaa\0\0\nA\0documents/a.pdf\0\nA\0imaging/s/manifest.json\0\x01bbb\0\0\nM\0documents/a.pdf\0\nT\0imaging/s/manifest.json\0\nD\0documents/b.pdf\0\nM\0documents/README.md\0\nM\0imaging/README.md\0\nM\0documents/sub/README.md\0";
+        let v = parse_violations(log);
+        let paths: Vec<_> = v.iter().map(|v| (v.change, v.path.as_str())).collect();
+        assert_eq!(
+            paths,
+            [
+                ('M', "documents/a.pdf"),
+                ('T', "imaging/s/manifest.json"),
+                ('M', "documents/sub/README.md"),
+            ]
+        );
+        assert!(v.iter().all(|v| v.commit == "bbb"));
     }
 
     const A: &str = "20260101T000000.000Z-aaaa.md";
