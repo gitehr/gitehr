@@ -87,6 +87,7 @@ copyright: >
 
 theme:
   variant: modern
+  custom_dir: overrides
   logo: assets/images/gitehr-logo-v2-circle.svg
   favicon: assets/images/gitehr-logo-v2-circle.svg
   features:
