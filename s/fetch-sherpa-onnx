@@ -1,0 +1,54 @@
+#!/bin/bash
+# SPDX-FileCopyrightText: 2026 Marcus Baw and Baw Medical Ltd
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# Download the sherpa-onnx native libraries for this platform and check them
+# against a pinned SHA-256, into target/sherpa-onnx-archive/, where
+# .cargo/config.toml points the sherpa-onnx-sys build script. Builds of the
+# voice crates fail until this has run, so they never link an unchecked
+# download.
+#
+# The version must equal the exact `sherpa-onnx` pin in
+# voice-engine/Cargo.toml; a voice-engine test checks this. The digests are
+# the ones GitHub publishes for each release asset.
+
+set -euo pipefail
+
+version="2.0.4"
+
+case "$(uname -s)-$(uname -m)" in
+  Linux-x86_64) asset="linux-x64-static-lib"; sha256="26b2dcc7d07885bf3d0662c656bd6f8bdd24f83dad024fead68b1571aba052ed" ;;
+  Linux-aarch64) asset="linux-aarch64-static-lib"; sha256="c0bf26fb6bee71201992fed8b331d5788041f95c5a38697f10d4926787502916" ;;
+  Darwin-arm64) asset="osx-arm64-static-lib"; sha256="9ad41dac6b0dec78a6750a494eb596c9eadce91e0f232bfe1b361b1ced7cd25e" ;;
+  Darwin-x86_64) asset="osx-x64-static-lib"; sha256="70a47de34c8a1708d80720940b3f197fefef690fd6837e1cbb1772527041a9a2" ;;
+  MINGW*-x86_64 | MSYS*-x86_64) asset="win-x64-static-MT-Release-lib"; sha256="e20324f24f74efd6977b7b17bd21f0304e019c49f57f03fc81b40302c29a2be3" ;;
+  *) echo "No pinned sherpa-onnx archive for $(uname -s)-$(uname -m)" >&2; exit 1 ;;
+esac
+
+repo_root="$(cd "$(dirname "$0")/.." && pwd)"
+dir="$repo_root/target/sherpa-onnx-archive"
+name="sherpa-onnx-v${version}-${asset}.tar.bz2"
+file="$dir/$name"
+
+sha256_of() {
+  if command -v sha256sum >/dev/null; then sha256sum "$1" | cut -d' ' -f1; else shasum -a 256 "$1" | cut -d' ' -f1; fi
+}
+
+if [[ -f "$file" && "$(sha256_of "$file")" == "$sha256" ]]; then
+  echo "sherpa-onnx $version ($asset) already present and verified" >&2
+  exit 0
+fi
+
+mkdir -p "$dir"
+echo "Downloading $name" >&2
+curl --fail --location --silent --show-error --output "$file.part" \
+  "https://github.com/k2-fsa/sherpa-onnx/releases/download/v${version}/${name}"
+
+actual="$(sha256_of "$file.part")"
+if [[ "$actual" != "$sha256" ]]; then
+  rm -f "$file.part"
+  echo "SHA-256 mismatch for $name: expected $sha256, got $actual" >&2
+  exit 1
+fi
+mv "$file.part" "$file"
+echo "Verified $name" >&2

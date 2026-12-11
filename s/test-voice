@@ -1,0 +1,24 @@
+#!/bin/bash
+# SPDX-FileCopyrightText: 2026 Marcus Baw and Baw Medical Ltd
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# Lint and test the voice crates (voice-engine, gitehr-voice), including the
+# tests that run a real model. Fetches the verified sherpa-onnx runtime, then
+# downloads the small moonshine-tiny-en model (30 MB) through
+# `gitehr-voice models download`, which checks its pinned SHA-256, into
+# target/voice-test-models/. Arguments forward to `cargo test`.
+
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$repo_root"
+
+s/fetch-sherpa-onnx
+cargo clippy -p voice-engine -p gitehr-voice --all-targets --locked -- -D warnings
+cargo build -p gitehr-voice --locked
+
+export GITEHR_VOICE_TEST_MODELS="$repo_root/target/voice-test-models"
+target/debug/gitehr-voice --models-dir "$GITEHR_VOICE_TEST_MODELS" models download moonshine-tiny-en
+target/debug/gitehr-voice --models-dir "$GITEHR_VOICE_TEST_MODELS" models verify moonshine-tiny-en
+
+exec cargo test -p voice-engine -p gitehr-voice --locked "$@" -- --include-ignored

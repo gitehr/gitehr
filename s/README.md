@@ -21,6 +21,14 @@ Run the formatting and clippy checks CI enforces (`cargo fmt --all --check`, the
 
 To auto-apply fixes: `cargo fmt --all && cargo clippy --fix --all-targets --allow-dirty`.
 
+## `s/fetch-sherpa-onnx`
+
+Download the native sherpa-onnx runtime for this platform into `target/sherpa-onnx-archive/` and check it against a pinned SHA-256. The voice crates (`voice-engine`, `gitehr-voice`) link it, and `.cargo/config.toml` makes their builds use only this verified archive, so they fail until this has run. Plain `cargo build` and `s/test` skip the voice crates and need nothing extra.
+
+## `s/test-voice`
+
+Lint and test the voice crates, including the tests that transcribe with a real model. Runs `s/fetch-sherpa-onnx`, downloads the 30 MB `moonshine-tiny-en` model into `target/voice-test-models/`, then runs `cargo test -p voice-engine -p gitehr-voice -- --include-ignored`. Arguments forward to `cargo test`. CI runs it as the `voice` job.
+
 ## `s/install-hooks`
 
 Install the tracked Git hooks for this checkout:

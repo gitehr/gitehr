@@ -49,6 +49,8 @@ The record is fully usable without connectivity. A clinician with an offline clo
 
 See [Safety controls in practice](controls-in-practice.md) for the checks and workflows available now, including their limits and known exceptions.
 
+The [voice transcription prototype](../cli/voice.md) is for synthetic testing only. It can mishear medicines, doses and negatives even when confidence is high. Review and explicit confirmation are required before the plugin adds a note; they do not establish that the feature is safe for clinical use.
+
 ## Turva
 
 [Turva](https://github.com/pacharanero/turva) is the in-progress clinical safety case for GitEHR. It will cover hazard analysis, conformance against the relevant safety standards (DCB0129 / DCB0160 in England, ISO 14971), and the safety case argument structure.

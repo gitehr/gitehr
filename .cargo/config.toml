@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Marcus Baw and Baw Medical Ltd
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+[env]
+# sherpa-onnx-sys downloads its native libraries at build time without
+# checking them. Pointing it at this directory makes it use the archive that
+# s/fetch-sherpa-onnx downloaded and verified against a pinned SHA-256, and
+# makes the build fail, rather than download, if that archive is missing.
+SHERPA_ONNX_ARCHIVE_DIR = { value = "target/sherpa-onnx-archive", relative = true }

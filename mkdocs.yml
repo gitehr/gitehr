@@ -70,6 +70,7 @@ nav:
       - completions: cli/completions.md
       - plugins: cli/plugins.md
       - clincalc: cli/clincalc.md
+      - voice: cli/voice.md
       - Developer workflow: cli/developer-workflow.md
       - MCP usage: cli/mcp-usage.md
   - GUI:
