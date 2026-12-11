@@ -1,7 +1,7 @@
 # CLI overview
 
 !!! note "Developer tool"
-    The CLI is the interoperability layer and the canonical interface for automation, testing, and integration. Clinicians and patients should use the [GUI](../gui/gui.md).
+    Use the command line to automate tasks, test GitEHR or connect it to other software. If you’re a clinician or patient exploring the preview, start with the [desktop app](../gui/gui.md).
 
 ## Basics
 

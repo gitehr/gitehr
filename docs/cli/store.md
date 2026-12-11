@@ -1,6 +1,6 @@
 # gitehr store
 
-A GitEHR install is always a **Store**: a directory holding one or more subject **repos** (each a complete record) plus a small `gitehr-mpi.json` index, the Main Patient Index (MPI). One model fits everyone - a single self-hoster, a family (yourself, your children, an elderly parent you care for), a **pet owner** keeping vet records, or a clinic of any size. See [the repository structure](../design/repository-structure.md).
+A **Store** is a folder that holds one or more complete records. Each record has its own repository. The `gitehr-mpi.json` file, called the Main Patient Index (MPI), tells GitEHR which record belongs to each subject. A Store can hold just your own record, or separate records for family members, pets or clinic patients. See [the repository structure](../design/repository-structure.md).
 
 ```text
 gitehr store init [name]              Create a Store + MPI + the first subject's repo
@@ -14,7 +14,7 @@ gitehr store merge <from> <into>      Merge one subject into another
 gitehr store path <id|name>           Print the repository path for a subject
 ```
 
-Each subject gets a stable canonical id - a time-ordered UUIDv7 in Crockford base32 - recorded in the MPI and in the repo's `.gitehr/ID`. Its directory is a friendly slug when you give a name (`rex/`, `mum/`), or the canonical id when you don't, so a self-hoster gets readable folders while a large store needs no manual naming.
+GitEHR assigns each subject a permanent ID and saves it in the MPI and in the repository’s `.gitehr/ID`. The ID is a time-ordered UUIDv7 encoded in Crockford base32. If you give the subject a name, GitEHR uses a short form of it for the folder (`rex/`, `mum/`). Otherwise it uses the ID.
 
 ## gitehr store init
 
@@ -96,7 +96,7 @@ cd rex
 gitehr journal add "Annual booster vaccination."
 ```
 
-When a Store has exactly one subject, repo commands **auto-target** it, so a lone self-hoster can skip the `cd`:
+When a Store has exactly one subject, repository commands select that record automatically. You can run them from the Store folder:
 
 ```bash
 gitehr store init me      # a Store of one

@@ -7,15 +7,15 @@ reviewers: Dr Anchit Chandran
 
 # No Vendor Lock-In
 
-GitEHR is engineered to be an interoperable file format for clinical records, **free from Vendor Lock-In**.
+GitEHR uses an open file format so you can keep and read clinical records without depending on one software supplier.
 
 ## What is Vendor Lock-In?
 
-Vendor Lock-in occurs when the 'switching costs' of moving from one EHR to another are prohibitively high because of data incompatibility. In traditional database-backed EHRs, the patient data in an is tightly coupled with the application's database structure, making it very difficult to separate the data from the software. In addition, the physical and technical mechanisms to export and transfer data are often limited, expensive, or incomplete.
+Vendor lock-in means changing systems is difficult or expensive because the new system can’t use the old system’s data as it stands. If an EHR ties patient data to its own database layout, it may be hard to separate the two. Export tools are sometimes limited, costly or incomplete.
 
-One way to reduce to vendor lock-in is interoperability. For example, in the world of document file formats, the `.odf` or `.docx` file formats allow you to easily use different editor software, if the current one becomes unaffordably expensive.
+Shared file formats make it easier to switch. If your word processor gets too expensive, for example, you can open an `.odf` or `.docx` file in another editor that supports it.
 
-In healthcare - and governmental IT in general - vendor lock-in seems to be a particular problem: *there are no interoperable file formats*. Even basic data in simple IT systems is wholly linked to the database schema of the software used.
+In healthcare and public-sector IT, even basic information is often tied to the database that stores it. An open file format for the whole record would reduce that dependence.
 
 ## Vendor lock-in leads to problems throughout the entire software lifecycle
 
@@ -23,5 +23,4 @@ In healthcare - and governmental IT in general - vendor lock-in seems to be a pa
 - **Leaving costs:** Exiting a vendor relationship may involve significant fees, extended contracts, or technical barriers.
 - **Risk of data loss:** Even successful migrations frequently lead to lossy or degraded data, which over time means the patient record 'decays' in quality and fidelity.
 
-These are not hypothetical. A large share of healthcare organisations report difficulty moving legacy data into new systems because of proprietary or non-standard formats, and a common fallback when data simply cannot be migrated is to keep the old EHR running in **read-only mode** indefinitely, purely so the records remain accessible. This "read-only legacy system" is a recurring, expensive band-aid for a problem that an open, vendor-neutral file format removes at the root.
-
+When an organisation can’t move older records to a new system, it may have to keep the old EHR running in read-only mode. An open format reduces the need to maintain a second system just so staff can look up those records.

@@ -1,22 +1,22 @@
 # TUI
 
 !!! info "Planned"
-    The terminal user interface (TUI) is on the roadmap but not yet implemented. This page is a stub describing the intended shape.
+    The terminal user interface (TUI) is planned. You can’t use it yet.
 
 ## Why a TUI
 
-The GitEHR GUI is a Tauri desktop application: rich, but heavy by design. It assumes a graphical session, a webview, and at least a few hundred megabytes of resident memory. There are clinical settings where none of those assumptions hold:
+The desktop app needs a graphical session, a built-in browser engine and at least a few hundred megabytes of memory. A terminal interface could serve people who don’t have that setup:
 
 - Field clinics in humanitarian or military contexts running over slow SSH on a satellite link.
 - Refurbished or low-spec hardware in resource-limited settings.
 - Sysadmins and clinical informaticians operating over SSH into a repo-hosting server.
 - Emergency fallback when the GUI is unavailable but a record still needs to be added.
 
-A TUI is the right interface for these cases. It runs over SSH, fits in a small terminal, and behaves predictably without a graphics stack.
+A terminal interface could run over SSH and fit on a small screen without a graphical desktop.
 
 ## Intended scope
 
-The TUI will wrap the same CLI primitives the GUI uses. It will not implement any operation that does not exist in the CLI.
+The terminal interface would use the same command-line operations as the desktop app. It would not add operations of its own.
 
 Likely first capabilities:
 
@@ -28,7 +28,7 @@ Likely first capabilities:
 
 ## Technology
 
-Probably [Ratatui](https://ratatui.rs/), the dominant Rust TUI framework. Ratatui is already used by tools that overlap GitEHR's audience (`gitui`, `lazygit`-via-language-bindings, various `cargo` UIs).
+[Ratatui](https://ratatui.rs/), a Rust library for terminal interfaces, is the likely choice.
 
 ## Status
 

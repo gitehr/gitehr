@@ -2,6 +2,6 @@
 title: GitEHR Foundation
 ---
 
-GitEHR is currently owned and legally stewarded by **Baw Medical Ltd**. The company acts as the custodian of the GitEHR name, code, and related intellectual property while the project grows and the community matures.
+**Baw Medical Ltd** currently owns and looks after the GitEHR name, code and related intellectual property.
 
-The long-term vision is to transfer GitEHR into the guardianship of an independent non-profit foundation so that stewardship of the project is clearly separated from any single commercial entity. That foundation may be an existing trusted organisation or a new body created specifically to serve the GitEHR community. Once established, the foundation would hold the project assets on behalf of the community and ensure they remain openly available under permissive, community-first governance.
+The long-term plan is to transfer those assets to an independent non-profit foundation. It could be an existing organisation or a new one set up for GitEHR. The foundation would hold the assets on behalf of the community and keep them openly available, without any one company controlling the project.

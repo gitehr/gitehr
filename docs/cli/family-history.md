@@ -1,15 +1,10 @@
 # gitehr family-history
 
-Manage recorded family history in `state/family-history.md`: conditions in blood
-relatives, with the relative's age at onset where known.
+Record conditions in blood relatives in `state/family-history.md`. Include the relative’s age when the condition began, if known.
 
-This is typed state for clinical summaries, risk calculators such as QRISK3 and
-FRAX, GUI display, automation, and future FHIR export. Each entry is one
-condition in one relative; record a relative with two conditions as two entries.
-Mutations update the state file and create a journal entry in the same isolated
-commit, leaving unrelated staged work untouched. The command refuses to
-overwrite a state file with uncommitted changes, and restores the previous state
-if the commit fails.
+Record one condition per entry. If a relative has two conditions, add two entries. The structured information can be used in clinical summaries, the desktop app, risk calculators such as QRISK3 and FRAX, and automated tools. FHIR export is planned.
+
+Each update saves the state file and a journal entry in the same Git commit, leaving unrelated staged changes alone. GitEHR won’t overwrite a state file that has uncommitted changes. If the commit fails, it restores the previous state.
 
 The relative's name is not recorded.
 

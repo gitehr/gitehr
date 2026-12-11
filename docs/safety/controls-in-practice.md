@@ -2,7 +2,7 @@
 
 # Safety controls in practice
 
-The [safety overview](safety.md) explains the architectural argument. This page lists the controls that ship today, what each one does, and what it does not do. Planned work and known limitations are explicit so these controls are not read as stronger assurances than the software supports.
+These are the checks and review steps you can use today. For why GitEHR is designed this way, see the [safety overview](safety.md).
 
 ## Check the journal is append-only: `gitehr verify`
 
@@ -10,11 +10,18 @@ The [safety overview](safety.md) explains the architectural argument. This page 
 gitehr verify
 ```
 
-This walks Git history and reports commits that modify, delete, or rename a `journal/` file, or change a committed Document under `documents/` or `imaging/` (by altering, adding or deleting any of its files, or by re-adding its name after removal); entries whose filename timestamps are out of order; and divergence from the upstream branch, including force-updated remote-tracking refs. It exits non-zero on findings, so it is suitable for scheduled jobs or CI.
+This checks Git history and reports:
+
+- Changes to existing `journal/` files, including deletions and renames.
+- Changes to a saved Document under `documents/` or `imaging/`, including changes to its files or reuse of its name after removal.
+- Journal entries added out of date order, based on the timestamps in their filenames.
+- A difference from the upstream branch’s history, including force-updates to its remote-tracking reference.
+
+If the check reports any findings, it returns a non-zero exit code so scheduled jobs and CI can detect them.
 
 What it does not do:
 
-- It is an advisory client-side audit. It cannot stop another writer; a server-side guardian is planned (R40).
+- It reports problems but cannot stop another writer. A server-side check is planned (R40).
 - It does not check Git object integrity. Run `git fsck` for that.
 - It does not report a whole Document removed in one commit, only a changed one. Whether a Document may be removed from the working tree is undecided.
 - It does not check authorship. Signing is planned work (R41, R69).
@@ -37,7 +44,7 @@ Approval commits the entry together with its pending MCP audit drafts. Rejection
 
 ### Known exception: `update_state`
 
-`update_state` does not yet follow the approval model. It writes a State file directly, making the change visible before human review. This is a known ADR-0007 violation tracked by R30. Keep the tool disabled in `.gitehr/mcp.json` until approval-gated State proposals replace it.
+`update_state` writes to a State file directly, so the change can be seen before anyone reviews it. Keep it disabled in `.gitehr/mcp.json` until State changes require approval (R30, ADR-0007).
 
 ```json
 {
@@ -49,11 +56,11 @@ Approval commits the entry together with its pending MCP audit drafts. Rejection
 
 ## MCP audit drafts
 
-After a successful MCP mutation, the server attempts to create a separate uncommitted audit draft with author `mcp-server` and `mcp_audit` front matter. Read-only tools do not create audit drafts. Audit creation is best-effort: a failure is reported on standard error but does not turn the completed tool call into a failure. Client and session identity are not yet recorded.
+After a successful write, the MCP server tries to create a separate audit draft. It sets the author to `mcp-server` and puts the audit details in the `mcp_audit` field. Read-only tools do not create drafts. If the audit write fails, the server reports it on standard error; the original write still stands. The audit draft does not yet identify the client or session.
 
 ## Correcting a record
 
-The record only grows ([ADR-0002](https://github.com/gitehr/gitehr/blob/main/spec/adr/0002-record-only-grows.md)). Correct a clinical assertion by adding a new journal entry that identifies the earlier entry and explains the correction; never edit the earlier entry in place. GitEHR has no dedicated correction link, and `gitehr verify` checks immutability rather than the clinical adequacy of the correction.
+To correct a clinical statement, add a journal entry that names the earlier entry and explains the correction. Do not edit the original ([ADR-0002](https://github.com/gitehr/gitehr/blob/main/spec/adr/0002-record-only-grows.md)). There is no special field to link a correction to the earlier entry. `gitehr verify` can check that the original was not edited, but it cannot assess whether the correction is clinically sound.
 
 ## Suggested routine
 

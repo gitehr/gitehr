@@ -1,16 +1,14 @@
-# GUI Quick Start
+# Desktop quick start { #gui-quick-start }
 
-This guide walks you through opening and interacting with a health record in the GitEHR GUI.
-
-GitEHR is designed to give you ownership and a clear history of your health information. In this early preview, we focus on how to view and add to an existing record. See [Install the GUI](../install/gui.md) if you have not built the GUI yet.
+Open a sample patient record in the GitEHR desktop app, check what it contains and add a note. See [Install the GUI](../install/gui.md) if you haven’t set up the app yet.
 
 ## Before You Begin
 
-This is a developer preview. You can create a new Store from the opening screen, or open an existing Store or subject repository. The GUI needs the `gitehr` CLI installed and on your `PATH`; if it cannot find it, it shows a warning.
+This is a developer preview. Use sample records only. The desktop app needs the `gitehr` command-line tool installed and on your `PATH`. It warns you if it can’t find the tool.
 
 ## 1. Open the GitEHR Application
 
-Launch the app. If a Store is configured, the GUI opens it automatically. To set one once:
+Launch the app. If you’ve set a default Store, the app opens it automatically. A Store holds one or more records. To set the default:
 
 ```bash
 gitehr config set-store ~/gitehr-store
@@ -20,30 +18,30 @@ gitehr config set-store ~/gitehr-store
 
 If nothing is detected, the **No GitEHR Repository Detected** screen appears:
 
-1. To open existing data, select **Open Repository** and choose either a Store root (contains `gitehr-mpi.json`) or a subject repository (contains `.gitehr`).
-2. To start fresh, type a name in **First subject name** (a person, family member, or pet), select **Create New Store**, then choose an empty folder to use as the Store root.
+1. To open existing data, select **Open Repository**. Choose the Store folder (which contains `gitehr-mpi.json`) or an individual record folder (which contains `.gitehr`).
+2. To start fresh, enter a name in **First subject name**, select **Create New Store**, then choose an empty folder. A subject can be a person or a pet.
 
 ## 3. Choose a Subject
 
-A Store opens on the **Patient Index**. Use the search box to filter by subject name, ID, NHS number or MRN. Type a name and select **Add Subject** to create another subject in the Store. Open a subject from the list to view their record. Select **Patient list** in the left sidebar to go back.
+A Store opens on the **Patient Index**. Search by name, ID, NHS number or medical record number (MRN). To create another record, enter a name and select **Add Subject**. Open a record from the list, then select **Patient list** in the left sidebar to return to the index.
 
 ## 4. Verify the Record
 
-The header shows the subject's name, title, date of birth, address, active allergies and identifiers. Check these match the person you intended to open. Allergies show every currently active allergen; "None recorded" means no active allergy has been recorded, not that none exists.
+Check the name, title, date of birth, address and identifiers in the header before using the record. The header lists all allergies marked as active. “None recorded” means the record contains no active allergies. It does not mean the patient has none.
 
 ## 5. Review the Current State
 
-Below the heading, five read-only cards show Problems, Medications, Observations, Vaccinations and Family history. They are changed through the CLI (for example `gitehr medications add`), not in the GUI.
+The app shows Problems, Medications, Observations, Vaccinations and Family history. You can read these sections in the app. To update them, use the command line, for example `gitehr medications add`.
 
 ## 6. Add a Journal Entry
 
-The **Journal** is a permanent, chronological log.
+The **Journal** lists notes in date order. You can add a new entry but can’t edit an existing one.
 
 1. Type in the text box ("Write a new journal entry...").
 2. Select **Add** to append it to the record.
 3. To attach files, select **Document** and choose them. Any text in the box is saved with the files as a single entry.
 
-Recent entries appear with a timestamp and author. Existing entries cannot be edited.
+Recent entries show when they were added and who wrote them.
 
 ## Next steps
 

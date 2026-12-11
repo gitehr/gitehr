@@ -1,29 +1,22 @@
 /* SPDX-License-Identifier: CC-BY-SA-4.0 */
 
 :root {
-  /* GitEHR v2 identity: burgundy, sand and paper. Material's primary colour
-     fills the header and buttons; page text uses the --gitehr-brand-text
-     tokens, which switch to sand in the dark scheme, where burgundy text
-     would fall below WCAG AA contrast. */
+  /* GitEHR v2: burgundy on light surfaces, sand on dark surfaces. */
   --gitehr-burgundy: #6d1a36;
   --gitehr-burgundy-light: #a23560;
   --gitehr-burgundy-dark: #4f1227;
   --gitehr-sand: #f0c987;
-  --gitehr-sand-light: #f6dcae;
   --gitehr-paper: #f7f1e6;
-  --gitehr-brand-rgb: 109, 26, 54;
-
   --gitehr-brand-text: var(--gitehr-burgundy);
-  --gitehr-brand-text-strong: var(--gitehr-burgundy-dark);
-  --gitehr-band-alt: #faf6ef;
-  --gitehr-band-dark: var(--gitehr-paper);
+  --gitehr-landing-text: #40343a;
+  --gitehr-landing-surface: #faf6ef;
+  --gitehr-landing-rule: #ddd2c9;
 
   --md-primary-fg-color: var(--gitehr-burgundy);
   --md-primary-fg-color--light: var(--gitehr-burgundy-light);
   --md-primary-fg-color--dark: var(--gitehr-burgundy-dark);
   --md-primary-bg-color: var(--gitehr-paper);
   --md-primary-bg-color--light: rgba(247, 241, 230, 0.7);
-
   --md-accent-fg-color: var(--gitehr-burgundy-light);
   --md-accent-fg-color--transparent: rgba(162, 53, 96, 0.12);
   --md-typeset-a-color: var(--gitehr-burgundy);
@@ -31,414 +24,244 @@
 
 [data-md-color-scheme="slate"] {
   --md-hue: 340;
-  --gitehr-brand-rgb: 240, 201, 135;
-
   --gitehr-brand-text: var(--gitehr-sand);
-  --gitehr-brand-text-strong: var(--gitehr-sand-light);
-  --gitehr-band-alt: #1d1719;
-  --gitehr-band-dark: #241b1f;
+  --gitehr-landing-text: #dfd2d3;
+  --gitehr-landing-surface: #241b1f;
+  --gitehr-landing-rule: #514147;
 
   --md-primary-fg-color: var(--gitehr-burgundy);
   --md-primary-fg-color--light: #8a2546;
   --md-primary-fg-color--dark: var(--gitehr-burgundy-dark);
   --md-primary-bg-color: var(--gitehr-paper);
   --md-primary-bg-color--light: rgba(247, 241, 230, 0.7);
-
   --md-accent-fg-color: var(--gitehr-sand);
   --md-accent-fg-color--transparent: rgba(240, 201, 135, 0.16);
   --md-typeset-a-color: var(--gitehr-sand);
 }
 
-/* Base Landing Reset */
+/* Widen only the landing article. Use the available width, not 100vw,
+   which includes the scrollbar on platforms where it takes up space. */
+.md-main__inner:has(.gitehr-landing) {
+  max-width: none;
+  margin: 0;
+}
+
+.md-content__inner:has(> .gitehr-landing) {
+  margin: 0;
+  padding: 0;
+}
+
+.md-content__inner:has(> .gitehr-landing)::before {
+  display: none;
+}
+
+/* Modern Zensical shows the fixed primary sidebar on desktop even when
+   the page hides it. Leave its mobile drawer behaviour to the theme. */
+@media (min-width: 76.25em) {
+  .md-main__inner:has(.gitehr-landing) .md-sidebar--primary[hidden] {
+    display: none;
+  }
+}
+
 .gitehr-landing {
-  width: 100vw;
-  margin-left: calc(50% - 50vw);
-  margin-right: calc(50% - 50vw);
-  overflow-x: clip;
+  color: var(--gitehr-landing-text);
+  font-size: 0.85rem;
+  line-height: 1.55;
 }
 
-/* The `modern` theme variant renders the primary nav as a position:fixed panel
-   with an unconditional `display:block`, so - unlike the secondary/TOC sidebar -
-   it ignores the `hidden` attribute that `hide: navigation` front matter sets.
-   That left the left-hand menu floating over the homepage hero. The front matter
-   sets `hidden` only on the landing page, so suppressing the hidden primary
-   sidebar here is scoped to the homepage and leaves content pages untouched. */
-.md-sidebar--primary[hidden] {
-  display: none !important;
-}
-
-/* Full Width Bands */
 .gitehr-band {
-  width: 100%;
-  padding: 5rem 0;
-  background-color: var(--md-default-bg-color);
+  padding-block: 1.6rem;
 }
 
-.gitehr-band--alt {
-  background-color: var(--gitehr-band-alt);
-}
-
-.gitehr-band--cta {
-  padding: 3rem 0;
+.gitehr-band--hero,
+.gitehr-band--detail {
+  background: var(--gitehr-landing-surface);
 }
 
 .gitehr-band--hero {
-  padding-top: 4rem;
-  padding-bottom: 6rem;
-  background:
-    linear-gradient(180deg, rgba(var(--gitehr-brand-rgb), 0.1) 0%, rgba(var(--gitehr-brand-rgb), 0.03) 55%, var(--md-default-bg-color) 100%);
+  padding-block: 1.6rem;
 }
 
-.gitehr-band--dark {
-  background-color: var(--gitehr-band-dark);
-}
-
-/* Content Container */
 .gitehr-container {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 0 1.5rem;
+  width: min(100%, 60rem);
+  margin-inline: auto;
+  padding-inline: 1rem;
 }
 
-/* Typography Overrides for Landing */
-.gitehr-landing h2 {
-  font-size: 2.25rem;
-  font-weight: 800;
-  text-align: center;
-  margin-bottom: 3rem;
-  color: var(--gitehr-brand-text-strong);
+.gitehr-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2rem;
+}
+
+.gitehr-landing h1,
+.gitehr-landing h2,
+.gitehr-landing h3 {
+  margin: 0;
+  color: var(--gitehr-brand-text);
+  font-weight: 700;
   line-height: 1.2;
 }
 
+.gitehr-landing h1 {
+  font-size: 2rem;
+  max-width: 24ch;
+  text-wrap: balance;
+}
+
+.gitehr-landing h2 {
+  margin-bottom: 0.7rem;
+  font-size: 1.35rem;
+}
+
 .gitehr-landing h3 {
-  font-size: 1.4rem;
-  font-weight: 700;
-  margin-top: 0;
-  margin-bottom: 0.75rem;
-  color: var(--gitehr-brand-text);
+  font-size: 0.95rem;
 }
 
 .gitehr-landing p {
-  font-size: 1.05rem;
-  line-height: 1.6;
-  color: var(--md-default-fg-color--light);
-  margin-bottom: 1rem;
-}
-
-.gitehr-lead {
-  font-size: 1.25rem;
-  text-align: center;
-  max-width: 800px;
-  margin: -1.5rem auto 3rem;
-  color: var(--md-default-fg-color--light);
-}
-
-/* Hero Section */
-.gitehr-hero {
-  display: grid;
-  grid-template-columns: 1fr 0.8fr;
-  gap: 4rem;
-  align-items: center;
-}
-
-.gitehr-hero__content {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-}
-
-.gitehr-kicker {
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: var(--md-accent-fg-color);
-  background: var(--md-accent-fg-color--transparent);
-  padding: 0.4rem 0.8rem;
-  border-radius: 4px;
-  align-self: flex-start;
-}
-
-.gitehr-hero__title {
-  font-size: 3.5rem;
-  font-weight: 800;
-  line-height: 1.1;
-  color: var(--md-default-fg-color);
   margin: 0;
-  letter-spacing: -0.02em;
 }
 
-.gitehr-hero__title span {
-  color: var(--gitehr-brand-text);
+.gitehr-landing .gitehr-intro {
+  margin-top: 0.65rem;
+  max-width: 66ch;
 }
 
-.gitehr-hero__subtitle {
-  font-size: 1.35rem;
-  line-height: 1.6;
-  margin: 0;
-  color: var(--md-default-fg-color--light);
+.gitehr-mark {
+  display: block;
+  margin-inline: 1rem;
 }
 
-.gitehr-hero__actions {
+.gitehr-actions {
   display: flex;
-  gap: 1rem;
-  margin-top: 1rem;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.6rem;
+  margin-block: 0.9rem 0.5rem;
 }
 
-.gitehr-button {
+.md-typeset .gitehr-button {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  padding: 0.8rem 1.8rem;
-  border-radius: 6px;
+  min-height: 44px;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--gitehr-brand-text);
+  border-radius: 0.2rem;
+  background: var(--gitehr-brand-text);
+  color: var(--gitehr-landing-surface);
+  font-size: 0.8rem;
   font-weight: 700;
-  text-decoration: none !important;
-  transition: all 0.2s ease;
-  font-size: 1.1rem;
+  text-decoration: none;
 }
 
-.gitehr-button--primary {
-  background-color: var(--md-primary-fg-color);
-  color: var(--gitehr-paper) !important;
-  box-shadow: 0 4px 6px rgba(var(--gitehr-brand-rgb), 0.2);
+.md-typeset .gitehr-button--secondary {
+  background: transparent;
+  color: var(--gitehr-brand-text);
 }
 
-.gitehr-button--primary:hover {
-  background-color: var(--md-primary-fg-color--dark);
-  transform: translateY(-2px);
-  box-shadow: 0 8px 12px rgba(var(--gitehr-brand-rgb), 0.3);
+.md-typeset .gitehr-button:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 
-.gitehr-button--secondary {
-  background-color: transparent;
-  border: 2px solid var(--gitehr-brand-text);
-  color: var(--gitehr-brand-text) !important;
+.gitehr-landing a:focus-visible {
+  outline: 2px solid var(--gitehr-brand-text);
+  outline-offset: 3px;
 }
 
-.gitehr-button--secondary:hover {
-  background-color: var(--md-primary-fg-color);
-  color: var(--gitehr-paper) !important;
-  border-color: var(--md-primary-fg-color);
+.gitehr-preview {
+  font-size: 0.75rem;
 }
 
-.gitehr-hero__image img {
-  width: 100%;
-  max-width: 22rem;
-  height: auto;
-  display: block;
-  margin: 0 auto;
-  filter: drop-shadow(0 20px 40px rgba(0,0,0,0.1));
-}
-
-/* CTA Band */
-.gitehr-cta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 2.5rem;
-  padding: 2.5rem 3rem;
-  border-radius: 18px;
-  border: 1px solid var(--md-default-fg-color--lightest);
-  background: var(--gitehr-band-alt);
-}
-
-.gitehr-cta__content h3 {
-  margin-bottom: 0.5rem;
-}
-
-.gitehr-cta__content p {
+/* Override the article's flow-root list layout and paragraph margins. */
+.md-typeset .gitehr-landing .gitehr-audiences {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.9rem 1.25rem;
   margin: 0;
-  max-width: 560px;
+  padding: 0;
+  list-style: none;
 }
 
-.gitehr-cta__actions {
-  display: flex;
-  gap: 1rem;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-}
-
-/* Grids */
-.gitehr-grid {
+.md-typeset .gitehr-landing .gitehr-audiences li {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: 2.5rem;
+  grid-template-columns: 1.1rem minmax(0, 1fr);
+  align-content: start;
+  gap: 0.3rem 0.45rem;
+  margin: 0;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--gitehr-landing-rule);
 }
 
-.gitehr-grid--3 {
-  grid-template-columns: repeat(3, 1fr);
-}
-
-.gitehr-grid--2 {
-  grid-template-columns: repeat(2, 1fr);
-}
-
-/* Cards */
-.gitehr-card {
-  background: var(--md-default-bg-color);
-  border: 1px solid var(--md-default-fg-color--lightest);
-  border-radius: 12px;
-  padding: 2.5rem;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-  height: 100%;
-}
-
-.gitehr-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 12px 24px rgba(0,0,0,0.06);
-  border-color: var(--md-primary-fg-color--light);
-}
-
-/* Audience Sections */
-.gitehr-audience {
-  text-align: left;
-}
-
-.gitehr-audience__header {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  margin-bottom: 1rem;
-}
-
-.gitehr-audience__icon {
-  font-size: 1.25rem;
+.gitehr-audiences svg {
+  width: 1.1rem;
+  height: 1.1rem;
   color: var(--gitehr-brand-text);
-  background: var(--gitehr-band-alt);
-  width: 48px;
-  height: 48px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 12px;
-  font-weight: 800;
-  font-family: monospace; /* Technical feel */
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-/* Comparison Section */
-.gitehr-comparison {
+.md-typeset .gitehr-audiences li p {
+  grid-column: 2;
+  margin: 0;
+}
+
+.gitehr-capabilities {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 3rem;
-  margin-top: 3rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 0.7rem 2rem;
 }
 
-.gitehr-comparison__col h3 {
-  text-align: center;
-  margin-bottom: 2rem;
-  padding-bottom: 1rem;
-  border-bottom: 2px solid transparent;
+.md-typeset .gitehr-features {
+  margin: 0;
 }
 
-.gitehr-comparison__col--legacy h3 {
-  border-color: var(--md-default-fg-color--lightest);
-  color: var(--md-default-fg-color--light);
+.gitehr-features > div {
+  padding-block: 0.55rem;
+  border-top: 1px solid var(--gitehr-landing-rule);
 }
 
-.gitehr-comparison__col--gitehr h3 {
-  border-color: var(--gitehr-brand-text);
+.md-typeset .gitehr-features dt,
+.md-typeset .gitehr-features dd {
+  margin: 0;
+}
+
+.gitehr-features dt {
   color: var(--gitehr-brand-text);
+  font-weight: 700;
 }
 
-.gitehr-comparison__item {
-  display: flex;
-  gap: 1rem;
-  margin-bottom: 1.5rem;
-  align-items: flex-start;
+.md-typeset .gitehr-safety-link {
+  grid-column: 1 / -1;
+  justify-self: start;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 
-.gitehr-comparison__icon {
-  flex-shrink: 0;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  margin-top: 0.4rem;
-}
-
-.gitehr-comparison__col--legacy .gitehr-comparison__icon {
-  background: var(--md-default-fg-color--light);
-  opacity: 0.5;
-}
-
-.gitehr-comparison__col--gitehr .gitehr-comparison__icon {
-  background: var(--md-primary-fg-color);
-  box-shadow: 0 0 0 4px rgba(var(--gitehr-brand-rgb), 0.2);
-}
-
-/* Steps */
-.gitehr-steps {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 2rem;
-  counter-reset: step;
-}
-
-.gitehr-step {
-  position: relative;
-  padding-left: 1rem;
-}
-
-.gitehr-step::before {
-  counter-increment: step;
-  content: "0" counter(step);
-  display: block;
-  font-size: 3rem;
-  font-weight: 800;
-  color: var(--md-primary-fg-color--light);
-  opacity: 0.2;
-  position: absolute;
-  top: -1rem;
-  left: 0;
-  z-index: 0;
-}
-
-.gitehr-step h3, .gitehr-step p {
-  position: relative;
-  z-index: 1;
-}
-
-/* Responsive */
-@media screen and (max-width: 960px) {
-  .gitehr-hero {
-    grid-template-columns: 1fr;
-    text-align: center;
-    gap: 3rem;
+@media (max-width: 57em) {
+  .md-typeset .gitehr-landing .gitehr-audiences {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  
-  .gitehr-hero__content {
-    align-items: center;
-  }
-  
-  .gitehr-kicker {
-    align-self: center;
+}
+
+@media (max-width: 37em) {
+  .gitehr-hero,
+  .gitehr-capabilities {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .gitehr-hero__title {
-    font-size: 2.5rem;
-  }
-  
-  .gitehr-grid--3, .gitehr-grid--2 {
-    grid-template-columns: 1fr;
+  .gitehr-landing h1 {
+    font-size: 1.65rem;
   }
 
-  .gitehr-comparison {
-    grid-template-columns: 1fr;
-    gap: 4rem;
-  }
-  
-  .gitehr-hero__image {
-    order: -1;
-    max-width: 80%;
-    margin: 0 auto;
+  .gitehr-hero .gitehr-mark {
+    display: none;
   }
 
-  .gitehr-cta {
-    flex-direction: column;
-    text-align: center;
-    padding: 2rem;
-  }
-
-  .gitehr-cta__actions {
-    justify-content: center;
+  .md-typeset .gitehr-landing .gitehr-audiences {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

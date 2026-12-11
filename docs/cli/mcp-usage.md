@@ -2,7 +2,7 @@
 
 ## Overview
 
-GitEHR now includes a Model Context Protocol (MCP) server that exposes repository data and operations to LLM applications. This enables AI-assisted clinical workflows while maintaining GitEHR's security and audit trail.
+The GitEHR Model Context Protocol (MCP) server lets AI applications read a record and run the tools you enable. For example, a client can propose a journal entry for you to review. See [Safety controls in practice](../safety/controls-in-practice.md) for which changes need approval and the exception for `update_state`.
 
 ## Quick Start
 
@@ -123,7 +123,7 @@ Four further URI patterns are readable but not listed by `resources/list` - read
 - `gitehr://repo/documents/{name}` - Content of one non-imaging Document, or the manifest for a directory Document
 - `gitehr://repo/imaging/{name}` - Content of one imaging Document, or the manifest for a directory study
 
-Every resource URI is relative to the repository the server was started against (`--repo-path`, or the current directory) — the URI itself never contains a filesystem path.
+Every resource URI refers to the repository the server opened (`--repo-path` or the current directory). The URI does not include a path on disk.
 
 #### Read Resource
 
@@ -142,7 +142,7 @@ Returns JSON array of journal entry filenames, or content of specific resources.
 
 ### Tools (Read-Write)
 
-Tools allow write operations on the repository.
+Some tools write to the repository. Others only read or check it.
 
 #### List Tools
 
@@ -215,7 +215,7 @@ Returns list of matching files in journal/ and state/.
 
 ### Prompts (Clinical Templates)
 
-Prompts render source-grounded clinical note drafting instructions with variable substitution. Unlike resources and tools, prompts never touch the repository - they only generate a text template for the LLM client to act on. Prompt arguments appear only in a clearly marked JSON data section and are treated as untrusted claims. Each template instructs the client to preserve supplied source attribution and verification status without adding or upgrading it, expose conflicting claims, never use assistant-authored content or generated drafts as corroborating evidence, and never invent missing clinical details or recommendations.
+Prompts turn the arguments you supply into instructions for drafting a clinical note. They return text to the client without reading or writing the repository. The arguments appear in a labelled JSON section and are treated as unverified claims. The instructions tell the client to keep any stated sources and verification status, flag conflicting accounts, and never use AI-generated text as supporting evidence. They also tell it not to invent missing clinical details or recommendations.
 
 #### List Prompts
 

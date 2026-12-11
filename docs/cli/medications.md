@@ -4,7 +4,7 @@
 
 Manage current and past medications, including supplements, in `state/medications.md`.
 
-This is typed state for GUI/PHR display and automation. Each successful mutation updates the state file and creates a journal entry in the same isolated commit. The command refuses to overwrite a state file with uncommitted changes, and restores the previous state if the commit fails.
+The desktop app, personal health record apps and automated tools can read this file. Each update saves the state file and a journal entry in the same Git commit without including unrelated staged changes. GitEHR won’t overwrite a state file that has uncommitted changes. If the commit fails, it restores the previous state.
 
 State updates use atomic file replacement and preserve Unix mode bits. File-specific ACLs, extended attributes, and Windows file attributes are not preserved. Configure required ACLs on the `state/` directory so replacement files inherit them; other per-file metadata is unsupported.
 

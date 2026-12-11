@@ -4,10 +4,10 @@
 
 ## GitEHR-specific concepts
 
-- **Document** - A clinical source artifact stored as a file in the patient record: a PDF, scanned letter, photograph, Word document, or imaging study. Documents are immutable and write-once, and are referenced by one or more journal entries.
-- **Organisation-centric** - Records structured around the healthcare organisation rather than the patient.
-- **Patient-centric** - Records structured around one patient, independent of any single organisation.
-- **Main Patient Index (MPI)** - A single index file (`gitehr-mpi.json`) at a store root that resolves identifiers (such as an NHS number or MRN) to a canonical subject and repository path, with create/link/merge semantics. Each repository in a store represents one *subject* - usually a patient, but the index generalises to any entity (for example buildings or devices), so in a non-clinical deployment it can be read as a Main *Subject* Index. *Previously called the **Master Patient Index**; GitEHR dropped "Master" for the same reasons GitHub renamed the default branch from "master" to "main". The **MPI** acronym is unchanged.*
+- **Document** - A source item kept with a patient record, such as a scanned letter, image or report. Once added, the Document is not edited in place. One or more journal entries can refer to it.
+- **Organisation-centric** - A record organised around the organisation providing care.
+- **Patient-centric** - A record organised around one patient, independent of any single organisation.
+- **Main Patient Index (MPI)** - The file `gitehr-mpi.json` in the Store folder. It links identifiers such as an NHS number or medical record number to the matching subject and record folder. The index supports adding subjects, linking identifiers and merging duplicate index entries. A subject is usually a patient, but can be something else, such as a building or device. In that case, read MPI as Main Subject Index. MPI was previously called the Master Patient Index; the acronym is unchanged.
 - **Hacktitioner** - A light-hearted term combining “hacker” and “general practitioner”.
 - **Lossy** - A transformation where output may omit information present in the input.
 
@@ -31,7 +31,7 @@
 *[distributed]: Distributed systems can achieve useful work without needing a single central point of coordination. Similar to Decentralised.
 *[DVCS]: Distributed Version Control System
 *[EHR]: Electronic Health Record
-*[FHIR]: Fast Healthcare Interoperability Resource, a standard for the structure of healthcare records and
+*[FHIR]: Fast Healthcare Interoperability Resources, a standard for representing and exchanging healthcare information.
 *[Git]: A Distributed Version Control System (DVCS)
 *[GP]: General Practice (the UK term for Family Medicine)
 *[Hacktitioner]: A bad joke I made up - it's a play on 'Hacker' and 'General Practitioner'

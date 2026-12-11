@@ -2,10 +2,7 @@
 
 Manage the current patient demographic summary in `state/demographics.md`.
 
-This is typed state for GUI headers and automation. Updates also create a journal
-entry in the same isolated commit, so the current snapshot and audit trail stay
-together. The command refuses to overwrite a state file with uncommitted changes,
-and restores the previous state if the commit fails.
+The desktop app reads this file to show the patient’s details in the record header. Automated tools can read it too. Each update saves the state file and a journal entry in the same Git commit without including unrelated staged changes. GitEHR won’t overwrite a state file that has uncommitted changes. If the commit fails, it restores the previous state.
 
 ## gitehr demographics show
 

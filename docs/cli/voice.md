@@ -5,10 +5,10 @@
 !!! note "External plugin, in development"
     `gitehr voice` is provided by the `gitehr-voice` plugin. It is not yet part of a release; build it from source (see below). Microphone dictation and the GUI dictation button are still to come ([R96](https://github.com/gitehr/gitehr/blob/main/spec/roadmap.md)).
 
-`gitehr voice transcribe` turns a WAV recording into text on this device. GitEHR does not copy, upload or delete the source recording. This first slice is for testing with synthetic audio, not clinical use.
+`gitehr voice transcribe` turns a WAV recording into text on this device. GitEHR does not copy, upload or delete the source recording. Use synthetic recordings to test it, not real patient audio.
 
 !!! warning "Read every word"
-    Transcription errors are clinically significant. In testing, a model heard "ramipril" as "from April" and was confident about it. Low-confidence words are pointed out, but a confident word can still be wrong: check drug names, doses and negatives ("no chest pain") every time.
+    A model can be confident and still be wrong. In testing, one heard “ramipril” as “from April”. Review the whole transcript, especially drug names, doses and negatives such as “no chest pain”. Don’t rely on the low-confidence flags alone.
 
 ## The shape
 

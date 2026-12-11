@@ -1,53 +1,43 @@
 # Safety
 
-Clinical software is a regulated category in most healthcare jurisdictions. GitEHR is designed to be safer to deploy than the typical EHR by treating safety as a property that falls out of the architecture, not a feature that has to be bolted on.
-
-This page sets out the principles. Specific evidence, hazard logs, and conformance work live under the [Turva project](https://github.com/pacharanero/turva), GitEHR's clinical safety case process.
+Clinical software is regulated in most healthcare jurisdictions. This page explains how GitEHR’s design helps people check and recover records, and what the design cannot guarantee. The [Turva project](https://github.com/pacharanero/turva) holds the evidence, hazard log and work on meeting safety standards.
 
 !!! warning "Status: early"
     This page is a starting point. The Turva safety case is a work in progress.
 
 ## The safety argument in one line
 
-A health record whose canonical form is plain files in a Git repository is, by construction, more trustworthy and more recoverable than one whose canonical form is rows in a vendor's database.
+Keeping the authoritative record in ordinary files lets a reviewer inspect it and its history without relying on the original software supplier’s database.
 
 ## Why this matters
 
-The most consequential safety failures of computerised record-keeping in the last twenty years have been failures of trust in opaque, vendor-controlled systems whose audit trails could not be independently verified.
-
-The most famous example is the [UK Post Office scandal](https://en.wikipedia.org/wiki/British_Post_Office_scandal). It was not a healthcare case, but the structural failure is the same one that can happen in any EHR: when the system, the system's vendor, and the organisation's leadership form a closed loop with the audit trail, the people the system is supposed to serve (clinicians and patients in our case, subpostmasters in theirs) have no way to mount an effective challenge when the system is wrong.
-
-GitEHR's architecture makes that closed loop much harder to form.
+The [UK Post Office scandal](https://en.wikipedia.org/wiki/British_Post_Office_scandal) showed how difficult it can be to challenge a system when the organisation and supplier also control the evidence. The same risk applies to health records. Keeping a copy of the record and its history gives clinicians and patients evidence they can examine outside the original system.
 
 ## How the architecture supports clinical safety
 
 ### Tamper-evident provenance
 
-Every journal entry is committed to Git as it is added (see [Tamper resistance](../design/redundancy.md#tamper-resistance) and [Provenance](../design/provenance.md)). Git content-addresses every commit and blob, so corruption or a doctored object is detectable in a known history. `git fsck` checks object integrity, while a planned policy checker and server-side guardian will enforce the append-only and authorship invariants that Git itself does not enforce.
-
-This is the same content-addressed-hashing property that makes Git trustworthy as the substrate of essentially all modern software development. It does not require trusting any central server, vendor, or administrator.
+GitEHR saves each added journal entry as a Git commit. Git identifies each commit and stored file version by a fingerprint of its contents. This helps detect damage or changes to a known history without relying on a central server. `git fsck` checks the integrity of the stored Git objects. Rules to block changes to existing entries and require authorised authors are planned. See [Tamper resistance](../design/redundancy.md#tamper-resistance) and [Provenance](../design/provenance.md).
 
 ### Separation of record from app
 
-The canonical clinical record is a folder of plain-text files. The application that views or edits it is replaceable. If the vendor of a GUI dies, is acquired, or simply ships a bad release, the record itself is unaffected. See [No Lock-In](../design/no-lock-in.md) and [Longevity](../design/longevity.md).
-
-This separation also makes safety review tractable: an external assessor can read the canonical files directly, without needing access to the vendor's database internals.
+The record is stored separately from the app. If the original app is no longer available or usable, another app can read the files. An external assessor can also read the files directly, without needing access to the supplier’s internal database. See [No lock-in](../design/no-lock-in.md) and [Longevity](../design/longevity.md).
 
 ### Append-mostly journal
 
-Clinical errors that overwrite information without recording who, when, and why are responsible for an outsized share of harm in current EHRs. GitEHR writes every change as a new, timestamped journal entry. Each committed entry carries ordinary Git commit-author metadata, and corrections are themselves journal entries that reference what they correct. Git alone does not prove authorship or prevent a writer from rewriting history; cryptographic signing and policy enforcement remain planned work (roadmap R40/R41/R69), not implemented today.
+Overwriting an entry can hide what was recorded and when. To correct an entry in GitEHR, add a new, dated entry that identifies the original and explains the correction. Each committed entry carries ordinary Git author information. Git alone does not prove who wrote it or prevent a writer from rewriting history. Signing and enforcement remain planned (roadmap R40/R41/R69).
 
 ### Redundancy across organisations
 
-Every organisation caring for a patient holds a full clone of the record. Loss or corruption at any single organisation does not lose the record (see [Redundancy](../design/redundancy.md)).
+Organisations caring for a patient can keep their own copies. If one copy is lost or damaged, the record can be recovered from another one, provided it is intact. See [Redundancy](../design/redundancy.md).
 
 ### Offline-safe operation
 
-The record is fully usable without connectivity. A clinician with an offline clone can read and write the record; sync happens when connectivity is restored. This avoids a common failure mode where a system "fails safe" by refusing to operate when the network is down, leaving clinicians without a record at the moment they need it most.
+A clinician with a local copy can read it and add entries while the network is down. Copies can be synchronised when the connection returns.
 
 ## Controls that ship today
 
-See [Safety controls in practice](controls-in-practice.md) for the checks and workflows available now, including their limits and known exceptions.
+See [Safety controls in practice](controls-in-practice.md) for checks you can run today and what they cannot tell you.
 
 The [voice transcription prototype](../cli/voice.md) is for synthetic testing only. It can mishear medicines, doses and negatives even when confidence is high. Review and explicit confirmation are required before the plugin adds a note; they do not establish that the feature is safe for clinical use.
 
@@ -55,7 +45,7 @@ The [voice transcription prototype](../cli/voice.md) is for synthetic testing on
 
 [Turva](https://github.com/pacharanero/turva) is the in-progress clinical safety case for GitEHR. It will cover hazard analysis, conformance against the relevant safety standards (DCB0129 / DCB0160 in England, ISO 14971), and the safety case argument structure.
 
-The TODO list, hazard log, and current state of the safety case live in the Turva repository rather than here. This page will link to specific Turva sections as they stabilise.
+The Turva repository is where we track the hazards and outstanding work.
 
 ## Out of scope
 

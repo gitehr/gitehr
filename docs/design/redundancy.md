@@ -5,14 +5,10 @@ reviewers: Dr Anchit Chandran
 
 # Redundancy
 
-Every organisation providing care to a patient keeps a complete copy of their entire GitEHR healthcare record. Health records are small in the context of modern data management.
-
-All organisations to which a patient is granted access keep an up-to-date record copy.
-
-Distributing the storage of medical records makes them extremely resilient to loss, deletion or corruption.
+In the GitEHR model, organisations with access can each keep a complete copy of the patient’s record and keep it up to date. Health records are relatively small compared with what modern storage can hold. If one organisation’s copy is lost or damaged, another copy can still be available.
 
 ## Tamper resistance
 
-Each GitEHR journal entry is committed to Git as it is added. Git content-addresses every commit and file blob, so corruption or a doctored object is detectable in a known history - the same [Merkle DAG](https://en.wikipedia.org/wiki/Merkle_tree) property that makes Git trustworthy as the substrate of essentially all modern software development.
+GitEHR commits each journal entry to Git when it is added. Git identifies each commit and stored file version by a fingerprint of its contents. That lets you detect damage or changes when you can compare against a known history. The technical name for this linked structure is a [Merkle DAG](https://en.wikipedia.org/wiki/Merkle_tree).
 
 `git fsck` checks object integrity, but Git alone cannot distinguish a valid rewritten history from the expected one. Enforcing GitEHR's higher-level invariants - that the journal only ever grows, and that entries come from authorised contributors - is the role of a planned policy checker and server-side guardian.

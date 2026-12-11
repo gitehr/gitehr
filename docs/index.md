@@ -1,227 +1,77 @@
 ---
+template: landing.html
 hide:
   - navigation
   - toc
+description: GitEHR is an open-source electronic health record for individuals and small care teams. Read and add to a local record without an internet connection.
 ---
 
 <div class="gitehr-landing">
-
-  <!-- HERO SECTION -->
-  <div class="gitehr-band gitehr-band--hero">
-    <div class="gitehr-container">
-      <div class="gitehr-hero">
-        <div class="gitehr-hero__content">
-          <div class="gitehr-kicker">Open Source Standard</div>
-          <h1 class="gitehr-hero__title">Decentralised, lossless <span>health records</span></h1>
-          <p class="gitehr-hero__subtitle">
-            <strong>GitEHR is to current EHRs what Git was to CVS.</strong> A patient's record is a folder of plain-text files; every organisation caring for them holds a clone that syncs the way Git repositories sync. Auditable, portable, patient-owned by design.
-          </p>
-          <div class="gitehr-hero__actions">
-            <a href="install/install.md" class="gitehr-button gitehr-button--primary">Install</a>
-            <a href="https://github.com/gitehr/gitehr" class="gitehr-button gitehr-button--secondary">View on GitHub</a>
-          </div>
+  <section class="gitehr-band gitehr-band--hero" aria-labelledby="gitehr-title">
+    <div class="gitehr-container gitehr-hero">
+      <div>
+        <h1 id="gitehr-title">Health records that work offline</h1>
+        <p class="gitehr-intro">GitEHR is an open-source electronic health record for individuals and small care teams. Keep notes, medicines and documents together in a record you can take with you.</p>
+        <div class="gitehr-actions">
+          <a href="gui/quick-start.md" class="gitehr-button">Try the preview</a>
+          <a href="install/install.md" class="gitehr-button gitehr-button--secondary">Install GitEHR</a>
         </div>
-        <div class="gitehr-hero__image">
-          <img src="assets/images/gitehr-logo-v2-circle.svg" alt="The GitEHR mark: a single chain of commits coiled round a staff, in sand on a burgundy circle" />
-        </div>
+        <p class="gitehr-preview"><strong>Developer preview.</strong> Use sample records only.</p>
       </div>
+      <img class="gitehr-mark" src="assets/images/gitehr-logo-v2-circle.svg" width="160" height="160" alt="">
     </div>
-  </div>
+  </section>
 
-  <!-- GETTING STARTED CALLOUT -->
-  <div class="gitehr-band gitehr-band--cta">
+  <section class="gitehr-band" aria-labelledby="gitehr-audiences">
     <div class="gitehr-container">
-      <div class="gitehr-cta">
-        <div class="gitehr-cta__content">
-          <div class="gitehr-kicker">Developer preview</div>
-          <h3>Start with the GUI and repository basics</h3>
-          <p>Use the Getting Started guide to run the GUI, open a repository, and learn the on-disk layout.</p>
-        </div>
-        <div class="gitehr-cta__actions">
-          <a href="gui/quick-start.md" class="gitehr-button gitehr-button--primary">GUI Quick Start</a>
-          <a href="gui/gui.md" class="gitehr-button gitehr-button--secondary">GUI overview</a>
-        </div>
-      </div>
+      <h2 id="gitehr-audiences">Where GitEHR fits</h2>
+      <!-- Tabler Icons: MIT, see assets/images/tabler-license.txt. -->
+      <ul class="gitehr-audiences" role="list">
+        <li>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 21h18M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16M9 21v-4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v4M10 9h4M12 7v4"/></svg>
+          <h3>Small private clinics</h3>
+          <p>Find patients in one list. Keep visit notes, letters and results in each patient’s own record.</p>
+        </li>
+        <li>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0-8 0M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/></svg>
+          <h3>Individuals and families</h3>
+          <p>Keep a copy of your clinic letters, results and vaccination history to refer to between appointments.</p>
+        </li>
+        <li>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 8V6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M4 10a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8M10 14h4M12 12v4"/></svg>
+          <h3>Expedition medics</h3>
+          <p>Try recording assessments and follow-up notes on a laptop before heading somewhere without reliable internet.</p>
+        </li>
+        <li>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M16 10h4a2 2 0 0 1 0 4h-4l-4 7H9l2-7H7l-2 2H2l2-4-2-4h3l2 2h4L9 3h3l4 7"/></svg>
+          <h3>Aeromedical repatriation teams</h3>
+          <p>Try keeping pickup notes and handover documents together. Dedicated repatriation workflows are still being designed.</p>
+        </li>
+      </ul>
     </div>
-  </div>
+  </section>
 
-  <!-- VALUE PROP SECTION -->
-  <div class="gitehr-band">
-    <div class="gitehr-container">
-      <h2>The Health Record, Reimagined</h2>
-      <p class="gitehr-lead">
-        GitEHR replaces siloed databases with a distributed, version-controlled record. The result is designed to be auditable, offline-first, and portable.
-      </p>
-      <div class="gitehr-grid gitehr-grid--3">
-        <div class="gitehr-card">
-          <h3>Patient Owned</h3>
-          <p>Records live with the patient, not the institution. Share them across providers, borders, and decades without rebuilding the data.</p>
-        </div>
-        <div class="gitehr-card">
-          <h3>Cryptographic Trust</h3>
-          <p>Every entry is committed to Git, preserving a reviewable, content-addressed history. A planned guardian will enforce append-only and authorised-authorship rules.</p>
-        </div>
-        <div class="gitehr-card">
-          <h3>Offline First</h3>
-          <p>Git-powered repositories work without constant connectivity. Sync seamlessly whenever a secure link is available.</p>
-        </div>
+  <section class="gitehr-band gitehr-band--detail" aria-labelledby="gitehr-features">
+    <div class="gitehr-container gitehr-capabilities">
+      <div>
+        <h2 id="gitehr-features">What you can try today</h2>
+        <p>Open a sample patient record in the desktop app to see how notes and documents fit together.</p>
       </div>
+      <dl class="gitehr-features">
+        <div>
+          <dt>Review the essentials</dt>
+          <dd>See recorded allergies, medicines, conditions and observations alongside the patient’s journal.</dd>
+        </div>
+        <div>
+          <dt>Add a note or document</dt>
+          <dd>Write a dated entry and attach a letter or report. New notes don’t overwrite previous ones.</dd>
+        </div>
+        <div>
+          <dt>Keep a portable copy</dt>
+          <dd>The patient record is a folder of files. You can back it up without exporting from a proprietary database.</dd>
+        </div>
+      </dl>
+      <a class="gitehr-safety-link" href="safety/controls-in-practice.md">Read the current safety controls and limitations</a>
     </div>
-  </div>
-
-  <!-- AUDIENCE SECTION -->
-  <div class="gitehr-band gitehr-band--alt">
-    <div class="gitehr-container">
-      <h2>Built for the entire ecosystem</h2>
-      <div class="gitehr-grid">
-        
-        <!-- CLINICIANS -->
-        <div class="gitehr-audience">
-          <div class="gitehr-audience__header">
-            <div class="gitehr-audience__icon">C</div>
-            <h3>For Clinicians</h3>
-          </div>
-          <p><strong>See the whole picture.</strong> Access a patient's complete longitudinal history, not just what's in your local system.</p>
-          <p>GitEHR provides a unified view of care across specialists and facilities, reducing medical errors and redundant testing.</p>
-        </div>
-
-        <!-- PATIENTS & FAMILIES -->
-        <div class="gitehr-audience">
-          <div class="gitehr-audience__header">
-            <div class="gitehr-audience__icon">P</div>
-            <h3>For Patients &amp; Families</h3>
-          </div>
-          <p><strong>Your health, in your hands.</strong> You hold the master copy of your record. No more requesting faxed transfers.</p>
-          <p>A self-hoster is usually already caring for more than one record - yourself, your children, or an elderly parent. GitEHR's Store holds them all in one place, under one owner.</p>
-        </div>
-
-        <!-- PET OWNERS -->
-        <div class="gitehr-audience">
-          <div class="gitehr-audience__header">
-            <div class="gitehr-audience__icon">🐾</div>
-            <h3>For Pet Owners</h3>
-          </div>
-          <p><strong>The same record, for the whole family.</strong> Vaccinations, vet visits, and a major surgery, kept in one place you own forever.</p>
-          <p>Pet records use the identical multi-subject Store model as the rest of GitEHR - a low-stakes way to try it before trusting it with your own.</p>
-        </div>
-
-        <!-- ORGANISATIONS -->
-        <div class="gitehr-audience">
-          <div class="gitehr-audience__header">
-            <div class="gitehr-audience__icon">O</div>
-            <h3>For Organisations</h3>
-          </div>
-          <p><strong>Secure and compliant.</strong> Eliminate the risk of massive centralized data breaches. Lower infrastructure costs.</p>
-          <p>Native audit trails ensure compliance by default. Interoperate with legacy systems via standard HL7/FHIR adapters.</p>
-        </div>
-
-      </div>
-    </div>
-  </div>
-
-  <!-- COMPARISON SECTION -->
-  <div class="gitehr-band">
-    <div class="gitehr-container">
-      <h2>A Fundamental Shift</h2>
-      <p class="gitehr-lead">Why moving from centralized databases to distributed version control changes everything.</p>
-      
-      <div class="gitehr-comparison">
-        <div class="gitehr-comparison__col gitehr-comparison__col--legacy">
-          <h3>Traditional Systems</h3>
-          
-          <div class="gitehr-comparison__item">
-            <div class="gitehr-comparison__icon"></div>
-            <div>
-              <strong>Data Silos</strong><br>
-              Records are trapped in one hospital's database.
-            </div>
-          </div>
-          
-          <div class="gitehr-comparison__item">
-            <div class="gitehr-comparison__icon"></div>
-            <div>
-              <strong>Overwrite Updates</strong><br>
-              "Correction" often deletes the previous value.
-            </div>
-          </div>
-
-          <div class="gitehr-comparison__item">
-            <div class="gitehr-comparison__icon"></div>
-            <div>
-              <strong>Institutional Ownership</strong><br>
-              The hospital owns the data; patients must request it.
-            </div>
-          </div>
-
-          <div class="gitehr-comparison__item">
-            <div class="gitehr-comparison__icon"></div>
-            <div>
-              <strong>Complex Sync</strong><br>
-              Fragile, expensive custom interfaces (HL7) to move data.
-            </div>
-          </div>
-
-        </div>
-
-        <div class="gitehr-comparison__col gitehr-comparison__col--gitehr">
-          <h3>The GitEHR Way</h3>
-          
-          <div class="gitehr-comparison__item">
-            <div class="gitehr-comparison__icon"></div>
-            <div>
-              <strong>Portable Files</strong><br>
-              The record is a folder of files you can move anywhere.
-            </div>
-          </div>
-          
-          <div class="gitehr-comparison__item">
-            <div class="gitehr-comparison__icon"></div>
-            <div>
-              <strong>Append-Only History</strong><br>
-              Nothing is ever deleted. Full audit trail by default.
-            </div>
-          </div>
-
-          <div class="gitehr-comparison__item">
-            <div class="gitehr-comparison__icon"></div>
-            <div>
-              <strong>Patient Ownership</strong><br>
-              The patient holds the repo; institutions are contributors.
-            </div>
-          </div>
-
-          <div class="gitehr-comparison__item">
-            <div class="gitehr-comparison__icon"></div>
-            <div>
-              <strong>Native Sync</strong><br>
-              `git pull` and `git push` handle synchronization perfectly.
-            </div>
-          </div>
-
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- HOW IT WORKS -->
-  <div class="gitehr-band gitehr-band--alt">
-    <div class="gitehr-container">
-      <h2>How it works</h2>
-      <div class="gitehr-steps">
-        <div class="gitehr-step">
-          <h3>Initialize</h3>
-          <p>Create a GitEHR repository with a secure journal chain and structured folders.</p>
-        </div>
-        <div class="gitehr-step">
-          <h3>Append</h3>
-          <p>Each visit or update is a new commit, cryptographically linked to the history.</p>
-        </div>
-        <div class="gitehr-step">
-          <h3>Sync</h3>
-          <p>Collaborate via Git remotes. Clinicians push updates; patients pull the latest record.</p>
-        </div>
-      </div>
-    </div>
-  </div>
-
+  </section>
 </div>
