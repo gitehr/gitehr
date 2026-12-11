@@ -5,9 +5,127 @@ All notable changes to GitEHR are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Releases are grouped from conventional-commit messages by [git-cliff](https://git-cliff.org).
 
+## [0.6.0] - 2026-12-11
+
+### Bug fixes
+
+- **verify**: Treat each Document as a whole when checking write-once (R40) ([5f44938](https://github.com/gitehr/gitehr/commit/5f44938a3da7e6e14ace158e56bff2f3c9afd132))
+
+- **state**: Keep unrecognised fields in provenance document references (R93) ([45ecfc1](https://github.com/gitehr/gitehr/commit/45ecfc1fc20786f0597c29b2678a7ec6cbf7aa7c))
+
+- **state**: Keep unrecognised fields in provenance and identifiers (R93) ([72b73cc](https://github.com/gitehr/gitehr/commit/72b73cc35be65c359fa72bdc8aa6c3c4c8fb2dd4))
+
+- **store,user**: Keep unrecognised fields in the MPI and contributors file (R91) ([7328e97](https://github.com/gitehr/gitehr/commit/7328e97b65b36d6838b4e393eaa3438c9ab8e851))
+
+- **state**: Keep unrecognised fields in every typed-state file (R91) ([ea1df1d](https://github.com/gitehr/gitehr/commit/ea1df1d66a91ef91e6184a0ff7b62ba48ec4bf43))
+
+- **store**: Never let the template overwrite a scaffolded file (R90) ([8ed1b75](https://github.com/gitehr/gitehr/commit/8ed1b75e85f23626721e239ef829ef57b8b95a66))
+
+- **store**: Embed the repository template so installed binaries can scaffold (R90) ([4ba5beb](https://github.com/gitehr/gitehr/commit/4ba5beb0341c49e16ffc8749efa65805864d0994))
+
+- **mcp**: Hold state/ by descriptor in update_state writes (R74) ([d5860f0](https://github.com/gitehr/gitehr/commit/d5860f0cbef6f92cb7bbb0ab00198493f0096fd9))
+
+- **clincalc**: Exit quietly on a closed output pipe too (R89) ([945fdfd](https://github.com/gitehr/gitehr/commit/945fdfd5180492227077b0faaaaafcd90cd67f55))
+
+- **cli**: Exit quietly on a closed output pipe (R89) ([6899612](https://github.com/gitehr/gitehr/commit/6899612b63a6323e9b8d245d61470444ac7dd67b))
+
+- **journal**: Keep committed entries out of draft review and show (R43) ([fd0c67e](https://github.com/gitehr/gitehr/commit/fd0c67e091de5c4b2e68ea90069cec413cc931c4))
+
+- **journal**: Refuse to approve committed entries and keep drafts pending on failure (R43) ([ffca272](https://github.com/gitehr/gitehr/commit/ffca272dee4bff4ab64bae07dbb63ae31168afed))
+
+- **store**: Enforce MPI identifier and merge invariants in every subcommand (R43) ([81ec6d5](https://github.com/gitehr/gitehr/commit/81ec6d517525589d0f7541b7c4afbf3dd56cce3b))
+
+- **typed-state**: Refuse unaddressable stored ids in every family (R43) ([4964e02](https://github.com/gitehr/gitehr/commit/4964e02ae706dd8e8afc6df3c296dc22fd0598aa))
+
+- **observations**: Reject blank optional fields and padded ids at load (R43) ([d622b89](https://github.com/gitehr/gitehr/commit/d622b89dfdde6457b8b806d56d25318c88f6c733))
+
+- **typed-state**: Show provenance in the human show views (R43) ([4a2674f](https://github.com/gitehr/gitehr/commit/4a2674f20fc2909ec9672e24d0bbbc06b34917f6))
+
+- **typed-state**: Accept only exact YYYY-MM-DD dates (R43) ([d6de083](https://github.com/gitehr/gitehr/commit/d6de0836b933e6ff9bf3b5802662eff353ff0aaf))
+
+- **demographics**: Keep the journal narrative when a note is given (R43) ([ae43c26](https://github.com/gitehr/gitehr/commit/ae43c26c3a4c7f740db34492ab48c96b0635c938))
+
+- **typed-state**: Refuse repeat corrections and name the record in journal entries (R43) ([108b93e](https://github.com/gitehr/gitehr/commit/108b93e9d6d248601972010699ca37b860749c38))
+
+- **plugin**: Find plugins from a deleted working directory ([4b7fa00](https://github.com/gitehr/gitehr/commit/4b7fa00999df0f3c0b79f7f532e9b23e8fbc28e4))
+
+- **plugin**: List only plugins that dispatch would run (R43) ([dcf1e71](https://github.com/gitehr/gitehr/commit/dcf1e718d60ae2f510278778488c6bc056a85f59))
+
+- **journal**: Roll back an entry whose commit fails, in every caller (R43) ([5af074b](https://github.com/gitehr/gitehr/commit/5af074b9f6bda2b0ccee150436ffb04aeeb93aaa))
+
+- **document**: Make multi-Document add all-or-nothing (R43) ([453f17a](https://github.com/gitehr/gitehr/commit/453f17a8d7157d7a073485f22e667ae56263c8b8))
+
+- **clincalc**: Record clincalc 0.5.0 as the calculation engine version ([c2cdfff](https://github.com/gitehr/gitehr/commit/c2cdfff9ec987ea6650300e6a0fbe513a79ec9f0))
+
+- **release**: Let the crates publish skip versions already published ([0934b91](https://github.com/gitehr/gitehr/commit/0934b916e5a9b362087d4e2a577d54753f1d43f8))
+
+### CI / dependencies
+
+- **deps**: Bump the routine-minor-and-patch group across 1 directory with 5 updates ([2758804](https://github.com/gitehr/gitehr/commit/27588040166935f9d6bd61eda81fd541d84c0087))
+
+- **deps**: Bump the routine-minor-and-patch group with 2 updates ([95e11f3](https://github.com/gitehr/gitehr/commit/95e11f343e81e9dcf4f6ddd791849f694eca1779))
+
+- **deps**: Bump taiki-e/install-action ([d33651e](https://github.com/gitehr/gitehr/commit/d33651e0c9c1375d21f4dce22b713ff25720cce5))
+
+- **deps**: Bump the routine-minor-and-patch group with 5 updates ([#274](https://github.com/gitehr/gitehr/issues/274)) ([5bc8c2c](https://github.com/gitehr/gitehr/commit/5bc8c2cd3b864cddb29bc7bc062f434b54dd7cb5))
+
+- **deps**: Bump taiki-e/install-action ([#273](https://github.com/gitehr/gitehr/issues/273)) ([15da122](https://github.com/gitehr/gitehr/commit/15da12228aaacaec3ee1c6c140e9e58661762fc9))
+
+- **deps**: Bump clincalc from 0.4.0 to 0.5.0 ([8ce6af1](https://github.com/gitehr/gitehr/commit/8ce6af1ea839343414288584b5a327141b875706))
+
+- **deps**: Bump the routine-minor-and-patch group across 1 directory with 3 updates ([e084454](https://github.com/gitehr/gitehr/commit/e08445470b6c9d6036254ca362193ddaddd052e3))
+
+- **deps**: Bump the routine-minor-and-patch group with 5 updates ([0bfeea8](https://github.com/gitehr/gitehr/commit/0bfeea8d01aa16ef95e741620322cd3d8691ec46))
+
+- **deps**: Bump taiki-e/install-action ([006b7e0](https://github.com/gitehr/gitehr/commit/006b7e0dd57aa9866c65ad773b1ac6257225bc46))
+
+### Chores
+
+- **deps-dev**: Bump @types/react ([#275](https://github.com/gitehr/gitehr/issues/275)) ([6292d6e](https://github.com/gitehr/gitehr/commit/6292d6eff16e97359d19acb4b3975446b5ec90ea))
+
+### Documentation
+
+- **spec**: Propose an OMOP research export plugin (R92) ([82d8c9b](https://github.com/gitehr/gitehr/commit/82d8c9b045556db275a462f4498b11c07434ceb8))
+
+- **spec**: Record the journal audit and pending drafts in readers as Q8 (R43) ([9db4a70](https://github.com/gitehr/gitehr/commit/9db4a707dbec0c29b5363bf3af6b6f20a7c56fcd))
+
+- **spec**: Record the store audit and GITEHR_MPI_PATH as Q7 (R43) ([1afd2d1](https://github.com/gitehr/gitehr/commit/1afd2d1d81650dd9253eaf8237449a8d43d4c9f2))
+
+- **spec**: Record provenance display and lifecycle dates as Q4 and Q5 ([31766d0](https://github.com/gitehr/gitehr/commit/31766d07c5e85f6e972229e4fd5395f55ab5c239))
+
+- **spec**: Record the store init initial-commit gap as Q3 ([9e00155](https://github.com/gitehr/gitehr/commit/9e00155b65e02f26e247cfd513962ea267d42051))
+
+- **roadmap**: Record the medications audit and missing genesis entry (R43) ([13ef41a](https://github.com/gitehr/gitehr/commit/13ef41ad59856bb112c15238575c68e98ee6ef5a))
+
+### Features
+
+- **verify**: Report changed Documents as write-once violations (R40) ([6b3a75d](https://github.com/gitehr/gitehr/commit/6b3a75de702f2ea47e09b23afe4a291d887930b6))
+
+- **brand**: Add the v2 logo and wordmark ([67c4203](https://github.com/gitehr/gitehr/commit/67c420315fa5a86ea98d413a4edbf41494d14c00))
+
+- **gui**: Show family history in the record view (R88) ([9688949](https://github.com/gitehr/gitehr/commit/968894950cc6e3546ddabfd66d35132092945c52))
+
+- **state**: Add typed family-history state (R88, #84) ([787e234](https://github.com/gitehr/gitehr/commit/787e2346dbb26d25894883a72003b6232a808ed1))
+
+### Refactor
+
+- **mcp**: Write state through rustix instead of raw libc (R74) ([4a57dee](https://github.com/gitehr/gitehr/commit/4a57deeddf85de8f8dd0897279b711f72b174bb4))
+
+- **typed-state**: Use the date validate_date returns ([01467a5](https://github.com/gitehr/gitehr/commit/01467a56cd9b1ef8622b91a9b1585fc7f0fdfd85))
+
+- **plugin**: Resolve listed plugins with the dispatch lookup (R43) ([128a7b4](https://github.com/gitehr/gitehr/commit/128a7b436eac8d338bb9f775e1c1f0121615afbc))
+
+### Styling
+
+- **gui**: Tidy family-history card wiring ([f11937a](https://github.com/gitehr/gitehr/commit/f11937a38d9259e8aa38cdb10347b0216729a53b))
+
 ## [0.5.0] - 2026-11-22
 
 ### Bug fixes
+
+- **release**: Build Apple Silicon on a current macOS runner ([6d47c0c](https://github.com/gitehr/gitehr/commit/6d47c0cf907192d66c5260a4473629cdfd3a44d5))
+
+- **release**: Keep version bumps from re-resolving dependencies ([52c5ebd](https://github.com/gitehr/gitehr/commit/52c5ebd49bffcff029f31ce68e2506b5227dfe5d))
 
 - **state**: Resolve --file from the invocation directory (R43) ([88f9f17](https://github.com/gitehr/gitehr/commit/88f9f170e632b5643b14372d8dd6457e77999b81))
 
@@ -120,6 +238,8 @@ Releases are grouped from conventional-commit messages by [git-cliff](https://gi
 - **mcp**: Add read-only extract_journal_entry tool (R65) ([1107254](https://github.com/gitehr/gitehr/commit/110725425819640e6f1f65044b81207b54bcc10a))
 
 ### Tests
+
+- **gui**: Fail e2e setup when the tauri build fails ([ecebb68](https://github.com/gitehr/gitehr/commit/ecebb687dd69f906ecd9bbffda65d19238c8e376))
 
 - **import**: Preserve unrelated staged work ([8f0f6d5](https://github.com/gitehr/gitehr/commit/8f0f6d53e89a8e79c68f377c5a3172a77d888bdd))
 
