@@ -1,6 +1,6 @@
 # Repository Structure
 
-GitEHR stores the complete patient record as a folder on disk. The layout is designed for long-term readability and portability.
+GitEHR keeps each patient record in its own folder. Here’s where to find notes, documents and current clinical information.
 
 ## Top-level layout
 
@@ -51,7 +51,7 @@ documents:
 
 ## state/
 
-Mutable, current clinical summaries. Examples:
+Clinical information that can change over time. Examples:
 
 - `allergies.md`
 - `conditions.md`
@@ -64,7 +64,7 @@ State files are expected to change over time and are designed to be easy to read
 
 ## documents/
 
-Clinical source Documents: PDFs, scanned letters, care plans, Word documents, and other supporting files. Documents are immutable and write-once - the SHA-256 recorded in each referencing journal entry is a verifiability proof, and "updating" a Document means adding a new one (see ADR-0001 and ADR-0002).
+This folder holds source Documents such as PDFs, scanned letters and care plans. To update a Document, add a new one rather than replacing the original. Journal entries that refer to a Document record its SHA-256 fingerprint so you can check whether the file has changed (see ADR-0001 and ADR-0002).
 
 On add, the CLI names each Document:
 
@@ -72,7 +72,7 @@ On add, the CLI names each Document:
 documents/YYYY-MM-DD-<descriptive-slug>-<first-8-hex-of-sha256>.<ext>
 ```
 
-The original filename is preserved in the referencing journal entry's metadata. The hash suffix makes name collisions between offline contributors impossible.
+The journal entry keeps the original filename. The fingerprint suffix helps distinguish files that contributors may have named the same way while working offline.
 
 ## imaging/
 

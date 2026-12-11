@@ -5,25 +5,12 @@ reviewers: Dr Anchit Chandran
 
 # Patient-Centricity
 
-Informaticians and health technologists have been proposing the idea of 'Patient-Centric Health Records' for a long time. They have been unable to deliver a patient-centric record because the EHR uses a database and is thereby inherently **organisation-centric**.
-
-!!! success
-    Digesting this concept is the most crucial step to understanding why progress cannot be made in EHR without changing the paradigm.
+A patient-centred record is organised around the person receiving care. When organisations each keep information in their own EHR database, the boundaries of those systems can split a person’s history across several records.
 
 ## One patient, one record
 
-A GitEHR *clinical record* is only ever the record of **one** patient.
-
-This ensures a clean separation of the data in any other patient records and organisational data.
-
-Organisations giving care keep a local record of the patient's care.
+Each GitEHR clinical record belongs to one patient. It stays separate from other patients’ records and from organisational information. Care organisations can keep a local copy.
 
 ## Separation from Organisational information
 
-A GitEHR clinical record is completely separated from the records of other patients and any organisation-level information.
-
-This separation allows multiple organisations to contribute to the GitEHR, akin to how numerous contributors can work on the same Git repository.
-
-It also allows database operations to be performed over multiple patients if required.
-
-An organisation-level database is useful as a healthcare organisation may care for thousands or even millions of patients. But this must never be the canonical Source of Truth of the patient record.
+Several organisations can contribute to the same patient record. For work across many patients, such as reporting, an organisation can build a separate database from the records it holds. The individual patient records remain the authoritative copies.

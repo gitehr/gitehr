@@ -1,15 +1,13 @@
 # Forensics and Medicolegal Integrity
 
-GitEHR is engineered so that patient records remain trustworthy evidence long after they are created. With GitEHR and an open source GUI you can view any record *exactly* as it appeared at any point in the past, backed by cryptographic proof of the entries and built-in non-repudiation.
+GitEHR keeps earlier versions of the committed record so reviewers can inspect the information it contained at a given point. The design goal is to preserve both that information and the evidence needed to check it.
 
 ## Complete historical fidelity
 
-* Every change to a record is preserved in Git history, letting you roll back to any earlier snapshot without relying on a mutable database.
-* Because the GUI is open source and versioned alongside the record, you can view historical data with the same interface that existed when the data was captured.
-* This eliminates the classic "we can't reconstruct what the doctor saw" problem and replaces it with reproducible, verifiable renderings.
+* Git preserves committed versions. Reviewers can open an earlier version without relying on the current database or editing the live record.
+* The desktop app’s source is also versioned. Where the historical app version and its environment can be reproduced, a reviewer can investigate how it displayed the data. The record alone does not show which version a clinician used or what they saw on screen.
 
 ## Evidence you can trust
 
-* Digital signatures and hash-based provenance prove the veracity of each entry, ensuring clinicians cannot plausibly deny authored changes while protecting them from tampering claims.
-* Legal and clinical reviewers can demonstrate exactly what information was available to a clinician at any point in time, not an approximation reconstructed from a degraded database.
-* The combination of immutable history and reproducible interfaces provides accountable transparency that is as protective for clinicians as it is for patients.
+* Git fingerprints help detect changes to a known copy of the history. They do not establish who wrote an entry or whether it was clinically correct. Contributor signing is planned.
+* Reviewers can compare the information in committed versions. That evidence can help patients and clinicians understand what was recorded and when, but it cannot establish what was available or actually viewed at the point of care on its own.

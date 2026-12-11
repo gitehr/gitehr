@@ -2,13 +2,9 @@
 
 Manage recorded vaccinations and immunisations in `state/vaccinations.md`.
 
-This is typed state for current clinical summaries, GUI display, automation, and
-future FHIR export. Mutations update the state file and create a journal entry
-in the same isolated commit, leaving unrelated staged work untouched. The command
-refuses to overwrite a state file with uncommitted changes, and restores the
-previous state if the commit fails.
-Use `gitehr immunisations` or `gitehr immunizations` as aliases if that spelling
-is more natural.
+Clinical summaries, the desktop app and automated tools can read this file. FHIR export is planned. Each update saves the state file and a journal entry in the same Git commit, leaving unrelated staged changes alone. GitEHR won’t overwrite a state file that has uncommitted changes. If the commit fails, it restores the previous state.
+
+`gitehr immunisations` and `gitehr immunizations` run the same command.
 
 If a stored vaccination id is blank, has leading or trailing whitespace, or is
 used twice (for example after a hand edit), every subcommand refuses the file

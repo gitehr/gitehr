@@ -1,8 +1,8 @@
 # gitehr journal
 
-The append-only journal of clinical entries. Each entry is an immutable record event - YAML front matter plus a Markdown body - written as `journal/<timestamp>-<uuid>.md` and recorded as its own git commit. Ordering and tamper-evidence come from the git history.
+Use the journal to read and add clinical entries. To correct an entry, add a new one rather than editing the original. GitEHR saves each entry in `journal/<timestamp>-<uuid>.md` with a YAML header and a Markdown body, then records it in its own Git commit. Git history shows the order in which files were added and helps detect changes to earlier entries.
 
-Repo-level: run inside a subject's repo. In a single-subject Store, `gitehr` auto-targets it, so you can run these from the Store root too.
+Run these commands from the subject’s record folder. If the Store contains only one subject, you can also run them from the Store folder; GitEHR selects that record for you.
 
 ## gitehr journal add
 

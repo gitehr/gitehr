@@ -19,7 +19,7 @@ Size doesn't matter: eventually, all organisations have their 'edges'. The edges
 
 I've been puzzling this over for a decade for a solution. In that time, I've learned more about how the tech world works and what existing solutions can be brought into health.
 
-[Git](https://git-scm.com/) has been my primary [DVCS](https://en.wikipedia.org/wiki/Distributed_version_control) during this time too. It took me a long time to realise that this issue in healthcare is identical to the [CVS](https://en.wikipedia.org/wiki/Version_control#Source-management_models) vs [DVCS](https://en.wikipedia.org/wiki/Distributed_version_control) debate of 15-20 years ago in 'normal' tech. A debate that was unequivocally won by DVCS in the form of Git.
+[Git](https://git-scm.com/) was already part of my daily work. It took me a while to see what it could teach us about health records. Each developer can keep a complete copy, work on it independently and share changes without losing the history. I wanted to know if a patient’s record could work the same way.
 
 At the beginning of my health tech journey, I remember googling 'medical file format' thinking the solution was there. There was little to find aside from some barmy XML dialect. Also, technology people disparaged files, pointing to how sexy and exciting databases are, and how files were old-fashioned. I've spent years of experience learning about these systems, eventually coming full circle to where I began.
 

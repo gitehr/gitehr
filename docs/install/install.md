@@ -1,19 +1,19 @@
 # Install
 
-GitEHR is shipped as two main components: a Rust CLI (`gitehr`) and a Tauri-based GUI (`gitehr gui`). The CLI is the foundation. The GUI wraps the CLI and is the recommended interface for clinicians and patients.
+Install the `gitehr` command-line tool first. If you prefer a graphical interface, you can then set up the desktop app. It uses `gitehr` to read and write records.
 
 ## Pick your install path
 
-- [**Install the CLI**](cli.md) - required for everyone. Choose a prebuilt binary for your operating system, or compile from source with Cargo. This is the foundation; everything else is built on top.
-- [**Install the GUI**](gui.md) - recommended for clinicians and patients. Built on top of the CLI.
+- [Install the CLI](cli.md) - choose a ready-to-run download for your operating system, or build it from source with Cargo.
+- [Install the desktop app](gui.md) - the recommended interface for clinicians and patients trying the preview.
 
 ## CLI releases
 
-GitEHR publishes `gitehr` to crates.io and as prebuilt Linux, macOS, and Windows release assets. Rust users can also install the released source with `cargo install gitehr --locked`.
+GitEHR publishes downloads for Linux, macOS and Windows. If you use Rust, you can also build the published source with `cargo install gitehr --locked`.
 
 Use the [CLI installation guide](cli.md) to choose an operating-system installer, a standalone archive, Homebrew, or a source build.
 
 ## After install
 
-- [CLI Reference](../cli/cli.md) - command syntax and behavior.
-- [GUI Quick Start](../gui/quick-start.md) - first-time use, walkthrough of the main panels.
+- [CLI reference](../cli/cli.md) - command syntax and behaviour.
+- [Desktop quick start](../gui/quick-start.md) - open a record and add a note.

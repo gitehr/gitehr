@@ -2,9 +2,9 @@
 
 # gitehr conditions
 
-Manage typed condition and problem-list state in `state/conditions.md`.
+Manage recorded conditions and the problem list in `state/conditions.md`.
 
-This is typed state for GUI/PHR display and automation. Each successful mutation updates the state file and creates a journal entry in the same isolated commit. The command refuses to overwrite a state file with uncommitted changes, and restores the previous state if the commit fails.
+The desktop app, personal health record apps and automated tools can read this file. Each update saves the state file and a journal entry in the same Git commit without including unrelated staged changes. GitEHR won’t overwrite a state file that has uncommitted changes. If the commit fails, it restores the previous state.
 
 A **condition** is any recorded health state, symptomatic or not; a **problem** is a condition category-tagged `problem-list-item` that is current. `gitehr conditions list --problems` is the problem-list view.
 

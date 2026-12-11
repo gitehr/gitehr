@@ -1,19 +1,8 @@
 # gitehr acquisitions
 
-Track the process of acquiring parts of your record from the organisations that
-hold it - Subject Access Requests (SARs), portal pulls, and paper requests -
-in `state/acquisitions.md`.
+Keep track of the information you’ve asked organisations for, when a reply is due and what you received. This includes Subject Access Requests (SARs), records downloaded from a portal and requests on paper. GitEHR keeps the list in `state/acquisitions.md`. See [the acquisition workflow](https://github.com/gitehr/gitehr/blob/main/spec/record-provenance-and-acquisition.md) for the background.
 
-This is typed state for the unglamorous but essential companion to record
-extraction: most of a record is not extracted by a clever agent, it is
-requested from a data controller and waited for. This is the on-ramp that
-populates the record; the repository stays empty until you acquire. See
-[`spec/record-provenance-and-acquisition.md`](https://github.com/gitehr/gitehr/blob/main/spec/record-provenance-and-acquisition.md)
-for the background (Part 2 - record acquisition workflow). Mutations update
-the state file and create a journal entry in the same isolated commit, same as
-`gitehr allergies` and `gitehr conditions`. The command refuses to overwrite a
-state file with uncommitted changes, and restores the previous state if the
-commit fails.
+When you update a request, GitEHR saves the state file and a journal entry in the same commit without including unrelated staged changes. It won’t overwrite a state file with uncommitted changes. If the commit fails, it restores the previous state.
 
 If a stored acquisition id is blank, has leading or trailing whitespace, or is used twice (for example after a hand edit), every subcommand refuses the file rather than risk changing the wrong record. Fix the id in `state/acquisitions.md` and retry.
 
@@ -34,7 +23,7 @@ for GUI/automation output.
 gitehr acquisitions add --controller <name> --date-sent <YYYY-MM-DD> [OPTIONS]
 ```
 
-Records a request as sent, and sets `due_date` to one calendar month after `--date-sent`, so a request is chaseable from the moment it is recorded rather than only once a controller replies.
+Records the request as sent and sets `due_date` to one calendar month after `--date-sent`. You can start tracking the reply date without waiting for an acknowledgement.
 
 Under UK GDPR Article 12(3) the deadline runs from the controller *receiving* the request. A patient cannot observe that, so the date sent is used as the earliest date the clock can have started. A controller may extend by up to two further months for complex or numerous requests, or state a different date when acknowledging - record that with `update --due-date`.
 

@@ -2,11 +2,11 @@
 
 # gitehr observations
 
-Manage typed observation state - vital signs, laboratory results, and similar measurements - in `state/observations.md`.
+Record vital signs, laboratory results and other observations in `state/observations.md`.
 
 Run from the selected patient's repository (or a single-subject Store). New repositories include an empty observations template; existing repositories need no migration, because the first `add` creates the file if it is missing.
 
-This is typed state for GUI/PHR display and automation. Each successful mutation updates the state file and creates a journal entry in the same isolated commit. The command refuses to overwrite a state file with uncommitted changes, and restores the previous state if the commit fails.
+The desktop app, personal health record apps and automated tools can read this file. Each update saves the state file and a journal entry in the same Git commit without including unrelated staged changes. GitEHR won’t overwrite a state file that has uncommitted changes. If the commit fails, it restores the previous state.
 
 An **observation** is a single recorded measurement or finding - a blood pressure reading, a lab result, a body weight - tied to the moment it was made. `correct` fixes an error in how that fact was recorded; it does not describe an evolving state the way `gitehr conditions` or `gitehr medications` do.
 

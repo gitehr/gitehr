@@ -7,9 +7,7 @@ reviewers: Dr Anchit Chandran
 
 # Files, not databases
 
-A patient's record in GitEHR is a folder of plain-text files. Every organisation caring for the patient holds a clone of that folder. Changes sync between organisations the way Git repositories sync between developers.
-
-That is the whole idea. Everything else - the cryptographic integrity, the offline operation, the freedom from vendor lock-in, the patient-centric ownership, the resilience to organisational failure - falls out of that single design choice.
+A GitEHR record is a folder of files for one patient. Notes are plain text. Care teams can keep a local copy, work offline and use Git to keep a history of changes when they synchronise copies. If one app is discontinued or one copy is lost, the record need not go with it.
 
 !!! quote "File over app"
     *"File over app is a philosophy: if you want to create digital artifacts that last, they must be files you can control, in formats that are easy to retrieve and read."* - Steph Ango, Obsidian CEO, 2023
@@ -18,14 +16,14 @@ That is the whole idea. Everything else - the cryptographic integrity, the offli
 
 Outside healthcare, the rest of software has been steadily abandoning databases as the substrate for portable, long-lived data:
 
-- **Source code.** Git replaced centralised version control systems (CVS, SVN, Perforce) by treating code as content-addressed files distributed across every developer's machine. Every major tech company now runs on this model. The debate is over.
+- **Source code.** With Git, developers can keep a local copy of the files and their history, work on them independently and share changes later.
 - **Analytics.** The lakehouse architecture ([Apache Iceberg](https://iceberg.apache.org/), Delta Lake, Apache Hudi over Parquet files on object storage) has become the default for modern data platforms. Snowflake, Databricks, DuckDB, Trino and Spark all read the same files because the files, not any single database, are the source of truth.
 - **Knowledge work.** Obsidian, Logseq, and the wider "file over app" movement store notes as plain markdown files on disk, on the explicit principle that apps are ephemeral and files outlast them.
-- **Imaging.** [DICOM](https://en.wikipedia.org/wiki/DICOM), the one truly successful interoperability standard in healthcare, is fundamentally a file format. Hospitals still mail DICOM CDs between sites when networks fail, and it works.
+- **Imaging.** [DICOM](https://en.wikipedia.org/wiki/DICOM) gives imaging systems a shared format. Hospitals can send studies on disc when the network is unavailable.
 - **Email.** SMTP and IMAP federate across every provider on earth because the unit of exchange is a self-describing [RFC 5322](https://datatracker.ietf.org/doc/html/rfc5322) file, not a database row. Maildir stores one message per file.
 - **Archival.** SQLite, despite the name, is marketed by its creator as ["a better-than-fopen() file format"](https://www.sqlite.org/affcase1.html), and is one of the Library of Congress's [recommended formats for long-term archival storage](https://www.loc.gov/preservation/resources/rfs/data.html).
 
-Healthcare is the holdout, not the pioneer. GitEHR applies the lesson that the rest of software has already learned.
+GitEHR applies the same principle to the full patient record: keep it in a format that different systems can read.
 
 ## Healthcare records are an archival problem
 
@@ -33,11 +31,11 @@ Personal medical and hospital records must often survive for a patient's lifetim
 
 The DPC also observes that there is little evidence of the medical profession participating in the digital-preservation community. That is a serious gap: healthcare has unusually long retention obligations and high consequences of loss, yet its records remain bound to short-lived software products and opaque databases.
 
-GitEHR provides a file-based, archival-grade record format. Its clinical narrative is human-readable text; structured data, documents, images, provenance, and change history are self-contained files in a standard directory layout. A future reader does not need the original supplier's database schema or application simply to inspect the record. The format does not remove the need for preservation governance - managed copies, storage, access control, retention, migration, and disposal still matter - but it gives those processes a durable, inspectable record to preserve. See [Common objections](common-objections.md#does-a-file-format-solve-digital-preservation) and [Longevity](longevity.md) for the limits and rationale.
+GitEHR keeps notes as readable text and gives structured data, documents, images, source information and history a known place in the record folder. A future reader can inspect the files without the original app or database. Organisations still need to manage copies, storage, access, retention, migration and disposal. See [Common objections](common-objections.md#does-a-file-format-solve-digital-preservation) and [Longevity](longevity.md).
 
 ## Why database-to-database interoperability does not work
 
-The conventional approach to health interoperability is to translate data from one organisation's database into another organisation's database. This produces an N-squared problem.
+When each pair of organisations needs its own database integration, the number of connections grows much faster than the number of organisations. This is often called an N-squared problem.
 
 | Organisations | Pairwise database integrations |
 |---|---|
@@ -45,13 +43,11 @@ The conventional approach to health interoperability is to translate data from o
 | 50 | 1,225 |
 | 500 | 124,750 |
 
-Every pair of organisations needs a bespoke integration. Every schema change breaks every downstream consumer. The cost scales worse than the value.
-
-Agreeing on a shared file format instead produces N implementations and zero pairwise integrations.
+Each organisation has to maintain its own connections as database layouts change. With a shared file format, each organisation implements the format once rather than writing a different translator for every partner.
 
 ![Five organisations need ten pairwise database integrations, compared with five implementations of one shared file format.](../assets/images/n-squared-interoperability.svg)
 
-The gap grows rapidly: five organisations require ten custom integrations, fifty require 1,225, and five hundred require 124,750. A shared format does not remove local implementation work, but it makes that work linear rather than combinatorial and lets every participant exchange the same durable record.
+A shared format still takes work to implement locally. The difference is that adding another organisation adds one implementation rather than a new connection to every existing organisation.
 
 ![A patient, GP practice, hospital, and pharmacy each hold an independent complete copy of the patient's GitEHR repository.](../assets/images/patient-repository-topology.svg)
 
@@ -68,13 +64,11 @@ Where database-to-database interoperability appears to work at scale in other in
 - **Database replication.** Within-vendor or near-vendor only. None of it crosses to a different database engine without ETL.
 - **Federated query (Trino, Presto, Postgres FDW).** Solves "query data where it lives", but requires per-source connectors. Federation of access, not interop of data.
 
-The deep reason: databases encode local assumptions that do not compose. Type systems, transaction semantics, identity and authentication, query plans, schema evolution policies, null semantics, collation rules, timezone handling. Two files just have to agree on a byte-level format. Two databases have to agree on a worldview.
+Database integrations have to account for local choices such as data types, identity, transactions, rules for missing values and time zones. A shared file format defines what must match at the point of exchange without requiring the systems to work the same way internally.
 
 ### The health interop history fits this pattern exactly
 
 The healthcare interoperability projects of the last thirty years - HL7v2, HL7v3, CDA, FHIR, IHE profiles - have been attempts to make databases agree on a worldview. The actual things that move clinical information between UK organisations in 2026 are PDFs in MESH messages, DICOM CDs in the post, and discharge summaries copy-pasted into the receiving system.
-
-The file always wins.
 
 ## The lakehouse is the industry quietly conceding the argument
 
@@ -89,7 +83,7 @@ Mechanically:
 
 Apache Iceberg, Delta Lake and Apache Hudi are the dominant table formats. Snowflake adopting Iceberg as a first-class citizen and Databricks acquiring Tabular (the Iceberg company founded by its original creators) are the big moves of the last 18 months.
 
-This matters for GitEHR's argument because the lakehouse is the industry quietly admitting that when you actually need data to be portable across engines, vendors, and time, you put it in files with a well-designed open format and a metadata layer, not in a database. The whole modern AI data stack is built on that admission.
+The lakehouse illustrates how open files let several database engines work with the same underlying data. The files remain available if an organisation changes engines.
 
 GitEHR is the same shape applied to health records: canonical patient data lives in plain files in a Git repository; organisation-level derived databases sit on top for population queries and operational workflows; applications sit on top of those.
 
@@ -97,22 +91,20 @@ GitEHR is the same shape applied to health records: canonical patient data lives
 
 ## What about cross-patient queries?
 
-This is the first and best objection. A folder-per-patient model looks like it would make population health, research cohorts, and operational dashboards harder.
-
-It does not, because that workload was never the patient record's job in the first place. In the lakehouse pattern, the canonical files are the source of truth; the database is a derived view built on top for fast queries. GitEHR works the same way:
+To run population health reports, find research cohorts or build dashboards, use a database built from the records. That database is a view for querying. It does not replace the original record files:
 
 - The canonical clinical record is a per-patient Git repository.
 - An organisation that needs to answer cross-patient queries (a hospital, a research network, a regulator) builds a derived database from its own clone of the patients it cares for.
 - The derived database can be rebuilt at any time from the canonical files, on a different schema, in a different engine, by a different vendor.
 - If the derived database is lost, the clinical record is not lost.
 
-The current paradigm collapses these two roles into one system, which is why losing the database means losing the record. Separating them is the point.
+When one system is the only place to keep records and run reports, losing it can mean losing both. Keeping the files separately lets the reporting system be replaced.
 
 For the other hard questions about concurrent edits, ACID guarantees, and the right to erasure, see [Common objections](common-objections.md).
 
 ## Files make records agent-readable
 
-Files give people and software agents the same durable working surface: directory listings, `grep`, `diff`, and `git log`. An agent can inspect the record and its history directly rather than first translating a question into a database-specific schema, query language, or API.
+People and software agents can inspect the same files and history using directory listings, `grep`, `diff` and `git log`. They do not need a database-specific query language or API just to read the record.
 
 For a per-patient question such as "what changed in this patient's medication list last month?", an agent can read the relevant state file, inspect the journal, and compare the exact historical versions in context. The evidence remains visible to the person reviewing the answer.
 
@@ -126,9 +118,9 @@ They are right - about the layer they are describing. That paper is about the **
 
 GitEHR concedes the query layer to exactly the technology Stonebraker champions. When you need to query across patients, you build a derived database - very possibly relational - on top of the canonical files, and rebuild it whenever you like. That is the lakehouse pattern again: files at the bottom, a relational engine on top. "The relational model keeps winning" can be entirely true at the query layer while saying nothing about how the record itself should be kept.
 
-And the two layers have different jobs. The custody layer's unit is one patient's record - megabytes, mostly read, append-only - not a billion-row analytical table, so the "a DBMS wins at scale" arguments simply do not apply to it. What it must optimise for is fifty-year readability, cryptographic tamper-evidence, offline portability, and patient ownership: properties a relational database does not primarily target, and that a folder of signed, content-addressed files provides directly.
+The storage layer has a different job. It keeps one patient’s record readable over decades, available offline and open to checks against a known history. A relational database is a good fit for a different task: querying large datasets across many patients. GitEHR uses content fingerprints today; contributor signing is planned.
 
-There is a sting in the tail of Stonebraker's own argument. His through-line is that SQL endures by *absorbing* good ideas. The one good idea mainstream databases have not absorbed is distributed, content-addressed, immutable version control - Git and Merkle DAGs - which is exactly what GitEHR brings to the custody layer. By the paper's own logic, a good idea does not lose; it gets absorbed. We would call that a win.
+Stonebraker and Pavlo argue that SQL endures by adopting useful ideas from other approaches. Mainstream databases do not offer the same distributed history of content-addressed files as Git. GitEHR uses that kind of history to keep the record independently of the tools that query it. The two approaches can coexist.
 
 See [Common objections](common-objections.md) for the concurrent-edit, ACID/consistency, and GDPR right-to-erasure questions this page does not cover.
 

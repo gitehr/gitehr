@@ -1,9 +1,9 @@
 # Install the GUI
 
-The GUI is built with [Tauri](https://tauri.app/) (Rust backend) and React + Mantine (frontend). It wraps the CLI and is the recommended interface for clinicians and patients.
+The desktop app is the recommended interface for clinicians and patients trying GitEHR. The preview runs from a source checkout.
 
 !!! note "CLI first"
-    [Install the CLI](cli.md) before installing the GUI. The GUI shells out to the CLI for all data operations.
+    [Install the command-line tool](cli.md) first. The app needs it to read and write records.
 
 ## Prerequisites
 
@@ -36,7 +36,7 @@ From the repo root:
 s/gui-dev
 ```
 
-This starts the GUI in development mode against the local source. It is equivalent to running `npm run tauri dev` inside `gui/`.
+This launches the desktop app in development mode. It runs the same command as `npm run tauri dev` from `gui/`. The app uses [Tauri](https://tauri.app/) with a Rust backend and a React and Mantine interface.
 
 ## What's next
 
