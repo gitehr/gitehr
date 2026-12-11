@@ -1,21 +1,24 @@
 import { createTheme, type MantineColorsTuple } from "@mantine/core";
 
-const clinical: MantineColorsTuple = [
-  "#e8f4f8",
-  "#d0e8f0",
-  "#a0d0e0",
-  "#6eb8d0",
-  "#45a3c0",
-  "#2b93b2",
-  "#1d7f9e",
-  "#156a85",
-  "#0e566c",
-  "#084255",
+// GitEHR v2 burgundy. Shade 6, the one Mantine uses for filled controls in
+// the light scheme, is the brand burgundy #6d1a36; the lighter shades serve
+// light variants and tints. Danger stays Mantine red, a clearly different hue.
+const burgundy: MantineColorsTuple = [
+  "#fbf0f3",
+  "#f3dce3",
+  "#e6b5c4",
+  "#d88ba4",
+  "#c56384",
+  "#a83f64",
+  "#6d1a36",
+  "#5c162e",
+  "#4a1125",
+  "#380c1c",
 ];
 
 export const theme = createTheme({
-  primaryColor: "clinical",
-  colors: { clinical },
+  primaryColor: "burgundy",
+  colors: { burgundy },
   fontFamily: "Inter, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif",
   fontFamilyMonospace: "JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace",
   defaultRadius: "sm",

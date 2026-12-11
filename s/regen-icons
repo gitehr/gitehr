@@ -9,7 +9,7 @@ set -e  # Exit on error
 # chmod +x s/<filename> is the command to do this on unixy systems
 
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
-icon_source="${1:-$repo_root/assets/images/gitehr-logo-black-trans.svg}"
+icon_source="${1:-$repo_root/assets/images/gitehr-logo-v2-circle.svg}"
 
 if [[ ! -f "$icon_source" ]]; then
   echo "Icon source not found: $icon_source" >&2

@@ -22,7 +22,7 @@ hide:
           </div>
         </div>
         <div class="gitehr-hero__image">
-          <img src="assets/images/hero-illustration.svg" alt="GitEHR architecture illustration" />
+          <img src="assets/images/gitehr-logo-v2-circle.svg" alt="The GitEHR mark: a single chain of commits coiled round a staff, in sand on a burgundy circle" />
         </div>
       </div>
     </div>

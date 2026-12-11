@@ -86,8 +86,8 @@ copyright: >
 
 theme:
   variant: modern
-  logo: assets/images/gitehr-logo.svg
-  favicon: assets/images/gitehr-logo.svg
+  logo: assets/images/gitehr-logo-v2-circle.svg
+  favicon: assets/images/gitehr-logo-v2-circle.svg
   features:
     - content.action.edit
     - content.action.view
