@@ -105,6 +105,43 @@ fn detects_modified_and_deleted_entries() -> Result<()> {
 
 #[test]
 #[serial]
+fn detects_changed_documents_but_allows_new_and_removed_ones() -> Result<()> {
+    let dir = tempdir()?;
+    std::env::set_current_dir(&dir)?;
+    git(&["init", "-q"]);
+
+    fs::create_dir_all("documents")?;
+    fs::create_dir_all("imaging/study")?;
+    fs::write("documents/README.md", "template")?;
+    fs::write("documents/letter.pdf", "original bytes")?;
+    fs::write("documents/scan.pdf", "scan")?;
+    fs::write("imaging/study/manifest.json", "{}")?;
+    git(&["add", "."]);
+    git(&["commit", "-qm", "add documents"]);
+
+    fs::write("documents/README.md", "template, revised")?;
+    fs::remove_file("documents/scan.pdf")?;
+    git(&["commit", "-qam", "template update and removal"]);
+    assert!(check_append_only(std::path::Path::new("."))?.is_empty());
+
+    fs::write("documents/letter.pdf", "replaced bytes")?;
+    fs::write("imaging/study/manifest.json", "{\"edited\": true}")?;
+    git(&["commit", "-qam", "overwrite"]);
+
+    let v = check_append_only(std::path::Path::new("."))?;
+    let paths: Vec<_> = v.iter().map(|v| (v.change, v.path.as_str())).collect();
+    assert_eq!(
+        paths,
+        [
+            ('M', "documents/letter.pdf"),
+            ('M', "imaging/study/manifest.json"),
+        ]
+    );
+    Ok(())
+}
+
+#[test]
+#[serial]
 fn detects_a_backdated_journal_entry() -> Result<()> {
     let dir = tempdir()?;
     std::env::set_current_dir(&dir)?;

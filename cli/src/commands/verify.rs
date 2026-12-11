@@ -2,15 +2,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! Client-side policy check over Git history (R40, see
-//! `spec/repository-verification.md`). Asserts two invariants: no commit ever
-//! modified, deleted, or renamed a committed journal entry (ADR-0002, the
-//! record only grows), and journal entries are added in timestamp order
+//! `spec/repository-verification.md`). Asserts three invariants: no commit
+//! ever modified, deleted, or renamed a committed journal entry (ADR-0002, the
+//! record only grows), no commit ever changed the content of a committed
+//! Document under `documents/` or `imaging/` (Documents are write-once), and
+//! journal entries are added in timestamp order
 //! (a new entry is never named earlier than one already in the record). It
 //! also flags likely history rewrites against the branch's upstream:
 //! divergence from it, or a forced update of its remote-tracking ref. Object
 //! integrity is left to `git fsck`.
 
 use anyhow::{Context, Result};
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::process::{Command, Output};
 
@@ -21,26 +24,53 @@ pub struct Violation {
     pub path: String,
 }
 
-/// Parse NUL-delimited `git log --name-status --no-renames` output into the
-/// journal changes that are not additions. `-z` preserves unusual pathnames
-/// instead of Git's quoted display form, so a pathname cannot evade the check.
-fn parse_violations(log: &[u8]) -> Vec<Violation> {
-    let mut violations = Vec::new();
-    let mut commit = String::new();
+/// The Document a path under `documents/` or `imaging/` belongs to: its first
+/// path component below the root, which is either a single-file Document or a
+/// directory Document (ADR-0003). `None` for other paths and for each root's
+/// top-level `README.md`, which comes from the repository template.
+fn document_of(path: &[u8]) -> Option<&[u8]> {
+    let root_len = if path.starts_with(b"documents/") {
+        "documents/".len()
+    } else if path.starts_with(b"imaging/") {
+        "imaging/".len()
+    } else {
+        return None;
+    };
+    let rest = &path[root_len..];
+    if rest == b"README.md" {
+        return None;
+    }
+    let name_len = rest
+        .iter()
+        .position(|byte| *byte == b'/')
+        .unwrap_or(rest.len());
+    Some(&path[..root_len + name_len])
+}
+
+/// One commit's changes, as (status letter, path) pairs.
+struct CommitChanges {
+    commit: String,
+    changes: Vec<(char, Vec<u8>)>,
+}
+
+/// Parse NUL-delimited `git log --name-status --no-renames` output into
+/// commits. `-z` preserves unusual pathnames instead of Git's quoted display
+/// form, so a pathname cannot evade the check.
+fn parse_commits(log: &[u8]) -> Vec<CommitChanges> {
+    let mut commits: Vec<CommitChanges> = Vec::new();
     let mut pending_change = None;
     for field in log.split(|byte| *byte == b'\0') {
         if let Some(change) = pending_change.take() {
-            if change != 'A' && field.starts_with(b"journal/") {
-                violations.push(Violation {
-                    commit: commit.clone(),
-                    change,
-                    path: String::from_utf8_lossy(field).into_owned(),
-                });
+            if let Some(current) = commits.last_mut() {
+                current.changes.push((change, field.to_vec()));
             }
             continue;
         }
         if let Some(hash) = field.strip_prefix(b"\x01") {
-            commit = String::from_utf8_lossy(hash).trim().to_string();
+            commits.push(CommitChanges {
+                commit: String::from_utf8_lossy(hash).trim().to_string(),
+                changes: Vec::new(),
+            });
             continue;
         }
         if field.is_empty() {
@@ -52,10 +82,96 @@ fn parse_violations(log: &[u8]) -> Vec<Violation> {
             .find(|byte| !byte.is_ascii_whitespace())
             .map(char::from);
     }
+    commits
+}
+
+/// A Document's state while walking history, oldest commit first.
+enum DocumentState {
+    /// Committed, with the files it was committed with.
+    Present(BTreeSet<Vec<u8>>),
+    /// Removed in full from the working tree; its name cannot be reused.
+    Removed,
+}
+
+/// Find every change that breaks the record's write-once rules, given
+/// `--name-status` log output in oldest-first order.
+///
+/// - `journal/`: any change other than an addition (ADR-0002).
+/// - Documents under `documents/` and `imaging/` are written once
+///   (ADR-0003). A Document arrives as additions; afterwards, adding to it,
+///   changing a file in it, deleting part of it, or re-adding its name after
+///   removal is a violation. Removing a whole Document in one commit is not
+///   reported, since whether that is allowed is still an open question in
+///   `spec/repository-verification.md`.
+fn parse_violations(log: &[u8]) -> Vec<Violation> {
+    let mut violations = Vec::new();
+    let mut documents: BTreeMap<Vec<u8>, DocumentState> = BTreeMap::new();
+    for CommitChanges { commit, changes } in parse_commits(log) {
+        let mut violation = |change: char, path: &[u8]| {
+            violations.push(Violation {
+                commit: commit.clone(),
+                change,
+                path: String::from_utf8_lossy(path).into_owned(),
+            });
+        };
+
+        // A Document deleted in full by this commit is a whole removal, which
+        // is not reported; any other deletion inside one is a partial change.
+        let mut deleted: BTreeMap<&[u8], BTreeSet<&[u8]>> = BTreeMap::new();
+        for (change, path) in &changes {
+            if let (Some(document), 'D') = (document_of(path), change) {
+                deleted.entry(document).or_default().insert(path);
+            }
+        }
+        let removed_whole = |document: &[u8]| match documents.get(document) {
+            Some(DocumentState::Present(files)) => deleted.get(document).is_some_and(|gone| {
+                gone.len() == files.len() && files.iter().all(|f| gone.contains(f.as_slice()))
+            }),
+            _ => false,
+        };
+
+        let mut created: BTreeMap<&[u8], BTreeSet<Vec<u8>>> = BTreeMap::new();
+        let mut removed: BTreeSet<&[u8]> = BTreeSet::new();
+        for (change, path) in &changes {
+            let change = *change;
+            if path.starts_with(b"journal/") {
+                if change != 'A' {
+                    violation(change, path);
+                }
+                continue;
+            }
+            let Some(document) = document_of(path) else {
+                continue;
+            };
+            match documents.get(document) {
+                // A new Document arrives as additions. History cannot change
+                // what it has not yet seen added (except in a shallow clone),
+                // so a modification here is still reported.
+                None => match change {
+                    'A' => {
+                        created.entry(document).or_default().insert(path.clone());
+                    }
+                    'M' | 'T' => violation(change, path),
+                    _ => {}
+                },
+                Some(DocumentState::Present(_)) if change == 'D' && removed_whole(document) => {
+                    removed.insert(document);
+                }
+                Some(_) => violation(change, path),
+            }
+        }
+        for (document, files) in created {
+            documents.insert(document.to_vec(), DocumentState::Present(files));
+        }
+        for document in removed {
+            documents.insert(document.to_vec(), DocumentState::Removed);
+        }
+    }
     violations
 }
 
-/// Walk the whole history and return every non-additive change to `journal/`.
+/// Walk the whole history and return every change that breaks the write-once
+/// rules for journal entries and Documents.
 pub fn check_append_only(dir: &Path) -> Result<Vec<Violation>> {
     let output = Command::new("git")
         .current_dir(dir)
@@ -68,6 +184,8 @@ pub fn check_append_only(dir: &Path) -> Result<Vec<Violation>> {
             "--format=%x01%H%x00",
             "--",
             "journal",
+            "documents",
+            "imaging",
         ])
         .output()
         .context("Failed to run git")?;
@@ -243,20 +361,23 @@ pub fn check_history_rewrite(dir: &Path) -> Result<Vec<String>> {
     Ok(findings)
 }
 
+fn describe(v: &Violation) -> String {
+    let kind = match v.change {
+        'M' => "modified",
+        'D' => "deleted",
+        'T' => "type-changed",
+        'A' => "added under an already-committed Document",
+        _ => "altered",
+    };
+    let short = &v.commit[..v.commit.len().min(12)];
+    format!("{} {} in commit {}", v.path, kind, short)
+}
+
 /// Run every check against the repository at `dir` and return one
 /// human-readable finding per problem; empty means the policy holds. Read-only.
 pub fn findings(dir: &Path) -> Result<Vec<String>> {
     let mut out = Vec::new();
-    for v in check_append_only(dir)? {
-        let kind = match v.change {
-            'M' => "modified",
-            'D' => "deleted",
-            'T' => "type-changed",
-            _ => "altered",
-        };
-        let short = &v.commit[..v.commit.len().min(12)];
-        out.push(format!("{} {} in commit {}", v.path, kind, short));
-    }
+    out.extend(check_append_only(dir)?.iter().map(describe));
     for v in check_monotonic_order(dir)? {
         let short = &v.commit[..v.commit.len().min(12)];
         out.push(format!(
@@ -285,19 +406,12 @@ pub fn run() -> Result<()> {
     }
     if violations.is_empty() && rewrites.is_empty() && misordered.is_empty() {
         println!(
-            "OK: no committed journal entry has been modified or deleted, and entries are in order."
+            "OK: no committed journal entry has been modified or deleted, no committed Document has been changed, and entries are in order."
         );
         return Ok(());
     }
     for v in &violations {
-        let kind = match v.change {
-            'M' => "modified",
-            'D' => "deleted",
-            'T' => "type-changed",
-            _ => "altered",
-        };
-        let short = &v.commit[..v.commit.len().min(12)];
-        eprintln!("FAIL: {} {} in commit {}", v.path, kind, short);
+        eprintln!("FAIL: {}", describe(v));
     }
     anyhow::bail!(
         "{} append-only violation(s), {} history-rewrite finding(s) and {} ordering violation(s)",
@@ -319,6 +433,47 @@ mod tests {
         assert_eq!(v[0].change, 'M');
         assert_eq!(v[1].change, 'D');
         assert_eq!(v[1].commit, "bbb");
+    }
+
+    #[test]
+    fn flags_changed_documents_but_not_added_or_deleted_ones() {
+        let log = b"\x01aaa\0\0\nA\0documents/a.pdf\0\nA\0imaging/s/manifest.json\0\x01bbb\0\0\nM\0documents/a.pdf\0\nT\0imaging/s/manifest.json\0\nD\0documents/b.pdf\0\nM\0documents/README.md\0\nM\0imaging/README.md\0\nM\0documents/sub/README.md\0";
+        let v = parse_violations(log);
+        let paths: Vec<_> = v.iter().map(|v| (v.change, v.path.as_str())).collect();
+        assert_eq!(
+            paths,
+            [
+                ('M', "documents/a.pdf"),
+                ('T', "imaging/s/manifest.json"),
+                ('M', "documents/sub/README.md"),
+            ]
+        );
+        assert!(v.iter().all(|v| v.commit == "bbb"));
+    }
+
+    #[test]
+    fn flags_documents_altered_by_adding_reusing_or_partly_deleting() {
+        let log = b"\x01aaa\0\0\nA\0documents/l.txt\0\nA\0imaging/s/1.dcm\0\nA\0imaging/s/2.dcm\0\nA\0imaging/t/1.dcm\0\nA\0imaging/t/2.dcm\0\
+\x01bbb\0\0\nD\0documents/l.txt\0\nD\0imaging/t/1.dcm\0\nD\0imaging/t/2.dcm\0\
+\x01ccc\0\0\nA\0documents/l.txt\0\
+\x01ddd\0\0\nA\0imaging/s/3.dcm\0\
+\x01eee\0\0\nD\0imaging/s/1.dcm\0";
+        let v = parse_violations(log);
+        let found: Vec<_> = v
+            .iter()
+            .map(|v| (v.commit.as_str(), v.change, v.path.as_str()))
+            .collect();
+        // Removing whole Documents (bbb) is not reported; re-adding a removed
+        // Document's name, adding to a directory Document, and deleting part
+        // of one all are.
+        assert_eq!(
+            found,
+            [
+                ("ccc", 'A', "documents/l.txt"),
+                ("ddd", 'A', "imaging/s/3.dcm"),
+                ("eee", 'D', "imaging/s/1.dcm"),
+            ]
+        );
     }
 
     const A: &str = "20260101T000000.000Z-aaaa.md";

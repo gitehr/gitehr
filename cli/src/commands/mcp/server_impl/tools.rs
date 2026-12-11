@@ -224,7 +224,7 @@ impl ToolHandler {
             },
             Tool {
                 name: "check_repository_policy".to_string(),
-                description: "Read-only check of the repository history against the append-only record policy (equivalent to `gitehr verify`)".to_string(),
+                description: "Read-only check of the repository history against the append-only journal and write-once Document policy (equivalent to `gitehr verify`)".to_string(),
                 input_schema: serde_json::json!({
                     "type": "object",
                     "properties": {}

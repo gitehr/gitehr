@@ -66,7 +66,7 @@ The text after the colon is Git's own message. Run the same Git command by hand 
 
 `gitehr verify` exits non-zero and reports `N append-only violation(s), N history-rewrite finding(s) and N ordering violation(s)` when the history is not a clean, time-ordered, append-only journal.
 
-- **Append-only violation:** a commit modified, deleted or renamed a file under `journal/`. Review the named commit.
+- **Append-only violation:** a commit modified, deleted or renamed a file under `journal/`, or changed a committed Document under `documents/` or `imaging/` (altered, added to, partly deleted, or re-added after removal). Review the named commit.
 - **Ordering violation:** an entry was added with a filename timestamp earlier than one already present (a backdated entry).
 - **History-rewrite finding:** the branch has diverged from its upstream, or the upstream's remote-tracking ref was force-updated.
 - Merge commits are checked against their first parent, so entries merged in from a concurrent writer can be reported. Review such findings rather than assuming tampering.
