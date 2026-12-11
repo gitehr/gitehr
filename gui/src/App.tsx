@@ -35,7 +35,7 @@ import {
   IconUsers,
 } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
-import gitehrLogo from "./assets/gitehr-logo.svg";
+import gitehrLogo from "./assets/gitehr-logo-v2-circle.svg";
 import "./App.css";
 import {
   addDocuments,
@@ -589,7 +589,7 @@ function App() {
     return (
       <Center h="100vh">
         <Stack align="center" gap="md">
-          <Loader size="lg" color="teal" />
+          <Loader size="lg" />
           <Text c="dimmed">Checking for GitEHR repository...</Text>
         </Stack>
       </Center>
@@ -599,7 +599,7 @@ function App() {
   // No repo detected and no MPI detected - show folder picker
   if (!repoPath && !storeRoot) {
     return (
-      <Center h="100vh" bg="gray.0">
+      <Center h="100vh" bg="var(--gitehr-bg)">
         <Card radius="md" shadow="sm" p="xl" w={400}>
           <Stack align="center" gap="lg">
             <Box className="brand-mark" style={{ width: 80, height: 80 }}>
@@ -722,7 +722,7 @@ function App() {
                     Search and select a subject from this Store.
                   </Text>
                 </Box>
-                <Badge variant="light" color="teal">
+                <Badge variant="light">
                   {mpi ? mpi.patients.length : 0} subjects
                 </Badge>
               </Group>
@@ -1021,7 +1021,7 @@ function App() {
             <Card radius="md" className="panel-card journal-panel">
               <Group justify="space-between" mb="md">
                 <Group gap="xs">
-                  <ThemeIcon variant="light" color="teal">
+                  <ThemeIcon variant="light">
                     <IconFileText size={18} />
                   </ThemeIcon>
                   <Text fw={600}>Journal</Text>

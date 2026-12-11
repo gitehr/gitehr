@@ -1,4 +1,9 @@
-# GitEHR
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/images/gitehr-wordmark-v2-dark.svg">
+    <img src="assets/images/gitehr-wordmark-v2.svg" alt="GitEHR" height="64">
+  </picture>
+</h1>
 
 A Git-based, decentralised, multi-contributor Electronic Health Record system.
 

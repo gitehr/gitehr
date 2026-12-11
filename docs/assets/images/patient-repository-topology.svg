@@ -3,18 +3,18 @@
   <title id="title">A patient record shared as independent repository copies</title>
   <desc id="description">A patient, GP practice, hospital, and pharmacy each hold a complete copy of one patient's GitEHR record repository and exchange changes through Git.</desc>
   <style>
-    .heading { fill: #273024; font: 700 28px sans-serif; }
-    .subheading { fill: #5c6458; font: 18px sans-serif; }
-    .label { fill: #273024; font: 700 19px sans-serif; text-anchor: middle; }
-    .note { fill: #5c6458; font: 16px sans-serif; text-anchor: middle; }
-    .organisation { fill: #f6f5f1; stroke: #5f663e; stroke-width: 3; }
-    .record { fill: #7b8453; stroke: #526030; stroke-width: 3; }
+    .heading { fill: #1f1a1c; font: 700 28px sans-serif; }
+    .subheading { fill: #5b4f53; font: 18px sans-serif; }
+    .label { fill: #1f1a1c; font: 700 19px sans-serif; text-anchor: middle; }
+    .note { fill: #5b4f53; font: 16px sans-serif; text-anchor: middle; }
+    .organisation { fill: #f6f5f1; stroke: #4f1227; stroke-width: 3; }
+    .record { fill: #6d1a36; stroke: #4f1227; stroke-width: 3; }
     .record-text { fill: #ffffff; font: 700 20px sans-serif; text-anchor: middle; }
-    .sync { stroke: #7b8453; stroke-width: 4; marker-end: url(#arrow); }
+    .sync { stroke: #6d1a36; stroke-width: 4; marker-end: url(#arrow); }
   </style>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M 0 0 L 10 5 L 0 10 z" fill="#7b8453" />
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#6d1a36" />
     </marker>
   </defs>
 
