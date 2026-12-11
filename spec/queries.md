@@ -92,3 +92,19 @@ Options:
 - Treat `cargo install` as unsupported for creating repositories and say so in the install docs.
 
 The first is the most conventional and keeps builds reproducible.
+
+## Q10 - Ambient recording: consent and audio retention
+
+**Blocks:** [R97](roadmap.md#r97-add-ambient-transcription-with-speaker-labels)
+
+Ambient transcription records a whole consultation, including other people (patients, relatives, colleagues). See [`voice-transcription.md`](voice-transcription.md).
+
+Decide how consent is obtained and recorded for each person present, how the recording is announced, and whether the audio is kept. If it is kept: where (a Document in the record makes it write-once and part of every copy of the record; a separate store does not), for how long, and whether it waits for encryption at rest (R67, R68). If it is discarded after transcription, the transcript becomes the only source and cannot be checked against the audio later.
+
+## Q11 - Sending transcripts to a cloud language model
+
+**Blocks:** [R98](roadmap.md#r98-draft-entries-from-transcripts-with-a-language-model)
+
+Turning a transcript into a structured entry may need a stronger model than runs on-device today. Sending a consultation transcript to a cloud service discloses patient data to a third party. See [`voice-transcription.md`](voice-transcription.md).
+
+Decide whether cloud processing is allowed at all, and if so: which providers and terms are acceptable (data retention, training use, location of processing), whether it is opt-in per Store or per transcript, how the person sending it confirms consent, and how the disclosure is recorded in the journal. The output is a draft under ADR-0007 in every case.

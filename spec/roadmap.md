@@ -6,6 +6,12 @@ Legend: `[x]` done, `[~]` in progress, `[ ]` not started. This roadmap tracks ou
 
 See the [primary intent and improvement review (2026-09-07)](primary-intent-review.md) for an assessment of preservation, clinical safety, acquisition, and usability gaps, with proposed priorities and links to related roadmap items. Its recommendations are review input, not yet adopted implementation commitments.
 
+## Current priorities
+
+Work to pick up first, in order. Items stay in their sections below; this list only sets the order.
+
+1. **R96 - Voice dictation** (see [Voice](#voice)).
+
 ## Import and Acquisition
 
 - [ ] **R1 - Add offline OCR for imported documents:** when importing a scan or photo with `--mode documents`, write searchable derived text alongside the original without sending clinical images to a cloud service. The original remains canonical.
@@ -134,3 +140,11 @@ These standards are important but deliberately sequenced after the core patient-
 ## Partner use cases
 
 - [ ] **R94 - Explore an aeromedical plugin:** an independently installed `gitehr-aeromed` plugin for aeromedical evacuation and repatriation providers: evacuation episodes, fitness-to-fly assessment, handovers, summarised in-flight monitoring, and an International Patient Summary handover package, built only on GitEHR's public commands (see [`aeromed-plugin.md`](aeromed-plugin.md), including the discovery list for the provider). Blocked for real patients on R41, R67, R68, R69, Q3 and a multi-device merge strategy.
+
+## Voice
+
+See [`voice-transcription.md`](voice-transcription.md).
+
+- [ ] **R96 - Add local voice dictation:** push-to-talk dictation into the journal composer in the GUI, plus `gitehr voice dictate`, `gitehr voice transcribe <file>` and `gitehr voice models` in a `gitehr-voice` CLI plugin, on a leaf engine crate using sherpa-onnx with Parakeet or Whisper models, running on-device with no network access beyond an explicit model download. Transcribed text is reviewed before it is added; dictation audio is not kept. Includes a benchmark on typical hardware to choose default models. Current top priority.
+- [ ] **R97 - Add ambient transcription with speaker labels:** record a consultation and produce a diarised transcript, saved as a Document linked from a journal entry. Blocked on [Q10](queries.md#q10-ambient-recording-consent-and-audio-retention).
+- [ ] **R98 - Draft entries from transcripts with a language model:** turn a transcript into a proposed entry, held as a draft under ADR-0007 for human approval. Blocked on [Q11](queries.md#q11-sending-transcripts-to-a-cloud-language-model) for cloud models.
