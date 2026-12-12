@@ -40,29 +40,21 @@ The `medical-markdown` crate is a [`markdown-it`](https://crates.io/crates/markd
 
 ### A single wrapper module
 
-All Medical Markdown access in GitEHR goes through one thin module (proposed `cli/src/medmd.rs`) so the rest of the codebase never builds a `MarkdownIt` instance directly. It exposes roughly:
+Read-only extraction uses [`cli/src/commands/journal/medmd.rs`](../cli/src/commands/journal/medmd.rs), a thin wrapper over the published parser. It exposes `extract(body: &str) -> serde_json::Value`. The input is the journal body after YAML front matter is removed.
 
-```rust
-pub fn extract(body: &str) -> serde_json::Value;      // structured data from a journal body
-pub fn has_codes(body: &str) -> bool;                  // cheap check: any CODE/ lines present?
-pub fn render_html(body: &str) -> String;             // semantic HTML for display
-```
-
-Each builds a parser, registers `cmark` + `medical_markdown` (with the active registry, see below), parses `body`, and returns the result. The body passed in is `ParsedEntry.content` ([`cli/src/commands/journal/mod.rs:84-89`](../cli/src/commands/journal/mod.rs)), i.e. the text after the YAML front matter is split off in `parse_journal_file`.
+Code detection, registry-aware validation and semantic HTML rendering remain future work.
 
 ### CLI: surfacing the structure
 
-- `gitehr journal show <entry> --structured` (or `--json`) prints the extracted JSON alongside, or instead of, the rendered narrative. Read-only, derived, safe on historic entries.
+- `gitehr journal show <entry> --structured` prints extracted JSON instead of the narrative. It does not modify the entry.
 - `gitehr journal extract <entry>` as an explicit extraction command for piping into other tools.
 - The editor flow (`journal add with no arguments`, [`cli/src/commands/journal/add.rs`](../cli/src/commands/journal/add.rs)) is unchanged; clinicians still write free text in their editor. A later phase can add a `--validate` pass on commit that warns about unrecognised codes without blocking the commit (the record still only grows; a warning is advisory).
 
 ### MCP: structured access for agents
 
-The MCP server already plans an `extract_structured_data` tool ([`spec/mcp.md`](mcp.md)) and currently returns journal entries as raw `text/markdown` ([`cli/src/commands/mcp/server_impl/resources.rs`](../cli/src/commands/mcp/server_impl/resources.rs)). Medical Markdown backs both:
+The `extract_journal_entry` tool and the `gitehr://repo/journal/<entry>/extract` resource return read-only structured data for an existing entry, including `_source_map` when present. The ordinary journal resource still returns Markdown. See the [MCP usage guide](../docs/cli/mcp-usage.md).
 
-- Implement the `extract_structured_data` tool over `medmd::extract`, so an agent can ask for any entry (or arbitrary Medical Markdown text) as structured JSON.
-- Offer a structured variant of the journal-entry resource (e.g. a `format=structured` parameter) that returns the extracted JSON with its `_source_map`, letting agents reason over coded sections while keeping the default `text/markdown` view for humans.
-- The `add_journal_entry` tool (currently a placeholder, [`cli/src/commands/mcp/server_impl/tools.rs`](../cli/src/commands/mcp/server_impl/tools.rs)) can echo the extracted structure back as confirmation of what was understood, which is exactly the feedback loop an LLM authoring entries wants.
+The `add_journal_entry` tool writes an uncommitted draft for review under [ADR-0007](adr/0007-mcp-writes-are-drafts-until-approved.md). Returning the draft's extracted structure as authoring feedback is a possible later refinement.
 
 ### Repo-level code registry
 
@@ -76,18 +68,18 @@ This is deliberately a *separate, explicit* step, not an automatic write. The cl
 
 ## Dependency wiring
 
-Medical Markdown has not yet published a crates.io release. GitEHR uses its official repository at an immutable revision in `Cargo.toml` workspace dependencies, so CI and released builds do not require a sibling checkout:
+GitEHR uses the [published Medical Markdown crate](https://crates.io/crates/medical-markdown) through the workspace dependencies in `Cargo.toml`. CI and release builds do not require a sibling checkout:
 
 ```toml
 [workspace.dependencies]
-medical-markdown = { git = "https://github.com/pacharanero/medical-markdown", rev = "<verified commit>" }
+medical-markdown = "0.1.0"
 ```
 
-This flips to a normal version dependency (`medical-markdown = "0.x"`) when the crate is released. A `[patch.crates-io]` override can pin to a local checkout when both repositories are moving together. Only the `cli` crate (and later `mcp`) need the dependency; it is not added to crates that do not parse journal bodies.
+A `[patch.crates-io]` override can point to a local checkout when developing both projects together. The `cli` crate uses the parser for its journal commands and built-in MCP server.
 
 ## Phasing
 
-1. **Read-only extraction.** Wrapper module, `journal show --structured`, `journal extract`, MCP `extract_structured_data` tool and structured resource variant. No format change, no writes. Uses the 34 built-in codes.
+1. **Read-only extraction (shipped, R65).** Wrapper module, `journal show --structured`, `journal extract`, MCP `extract_journal_entry` tool and structured resource. No format change or writes.
 2. **Vocabulary and validation.** Repo-level registry file, advisory commit-time validation of unknown codes, GUI HTML rendering of coded sections.
 3. **State projection.** Promote extracted `IMP/`/`RX/`/etc. into State files with provenance. Depends on Medical Markdown medication/vitals/SNOMED syntax.
 4. **Coded terminology.** SNOMED-CT annotation in Medical Markdown surfaced into GitEHR's planned terminology integration ([`spec/fhir.md`](fhir.md), [`spec/openehr.md`](openehr.md)), enabling FHIR/openEHR export from extracted structure.
