@@ -171,6 +171,6 @@ Keep the strongest patterns: the public CLI and plugin boundary, the leaf voice 
 
 ### P3 - CLI consistency
 
-- [ ] **HS-9 - Support standard version flags.** The core CLI documents `gitehr version` but lacks `--version` and `-V`. Done when both flags report the version without opening a Store, and installation smoke tests cover them alongside the existing subcommand.
+- [x] **HS-9 - Support standard version flags.** `gitehr --version` and `gitehr -V` report the CLI version without opening a Store. CI tests both flags and the existing `gitehr version` subcommand on a Cargo-installed binary.
 
 Deliberate exceptions: `s/docs` uses the supported Compose preview pattern and checks both IP families before choosing a port. GitEHR's homepage is an exception to the docs-page source-action convention; keep those actions on content pages. Slide and skill repository standards do not apply.

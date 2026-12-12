@@ -28,7 +28,7 @@ use commands::user::UserCommands;
 use commands::vaccinations::VaccinationCommands;
 
 #[derive(Parser)]
-#[command(name = "gitehr")]
+#[command(name = "gitehr", version)]
 #[command(about = "The Git-based Electronic Health Record", long_about = None)]
 struct Cli {
     #[command(subcommand)]
@@ -246,21 +246,17 @@ fn reset_sigpipe() {}
 fn main() -> Result<()> {
     reset_sigpipe();
 
-    // Built-in names (and their aliases) always shadow a same-named plugin.
-    let builtins = commands::plugin::builtin_names(&Cli::command());
-
-    // Build the command, injecting any discovered plugins into `--help`.
-    let mut cmd = Cli::command();
-    if let Some(section) = commands::plugin::plugins_help_section(&builtins) {
-        cmd = cmd.after_help(section);
+    let mut args = std::env::args().collect::<Vec<_>>();
+    // Normalise only a lone version flag, never an argument to a subcommand.
+    if args.len() == 2 && matches!(args[1].as_str(), "-v" | "-version") {
+        args[1] = "--version".into();
     }
-
-    let args = std::env::args().collect::<Vec<_>>();
+    let mut cmd = Cli::command();
     if args.len() == 1 {
         let version = cmd.get_version().unwrap_or_default();
         println!("GitEHR {}", version);
         println!();
-        cmd.print_help()?;
+        command_with_plugin_help().print_help()?;
         println!();
         return Ok(());
     }
@@ -278,7 +274,16 @@ fn main() -> Result<()> {
         return Ok(());
     }
 
-    let mut cli = match Cli::from_arg_matches(&cmd.get_matches()) {
+    let matches = match cmd.try_get_matches_from(&args) {
+        Ok(matches) => matches,
+        // Plugin discovery scans PATH. Only do it for help, not version
+        // flags or commands that don't need a plugin listing.
+        Err(error) if error.kind() == clap::error::ErrorKind::DisplayHelp => {
+            command_with_plugin_help().get_matches_from(&args)
+        }
+        Err(error) => error.exit(),
+    };
+    let mut cli = match Cli::from_arg_matches(&matches) {
         Ok(cli) => cli,
         Err(e) => e.exit(),
     };
@@ -310,7 +315,9 @@ fn main() -> Result<()> {
         Commands::Mcp { command } => commands::mcp::run(command)?,
         Commands::Medications { command } => commands::medications::run(command)?,
         Commands::Observations { command } => commands::observations::run(command)?,
-        Commands::Plugins => commands::plugin::list(&builtins)?,
+        Commands::Plugins => {
+            commands::plugin::list(&commands::plugin::builtin_names(&Cli::command()))?
+        }
         Commands::Remote { command } => commands::remote::run(command)?,
         Commands::State { command } => commands::state::run(command)?,
         Commands::Status => commands::status::run()?,
@@ -326,6 +333,15 @@ fn main() -> Result<()> {
     }
 
     Ok(())
+}
+
+fn command_with_plugin_help() -> clap::Command {
+    let cmd = Cli::command();
+    let builtins = commands::plugin::builtin_names(&cmd);
+    match commands::plugin::plugins_help_section(&builtins) {
+        Some(section) => cmd.after_help(section),
+        None => cmd,
+    }
 }
 
 fn bare_command_help_target(command: &str) -> Option<&'static str> {

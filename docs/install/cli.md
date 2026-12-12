@@ -111,7 +111,7 @@ To build and install the local checkout into `~/.cargo/bin` so it is available g
 
 ```sh
 cd gitehr
-cargo install --path .
+cargo install --locked --path cli
 ```
 
 Or use the helper script from the repo root:
@@ -127,7 +127,7 @@ gitehr --help
 gitehr version
 ```
 
-You should see a short usage summary and the current GitEHR version.
+You should see a short usage summary and the current GitEHR version. If your build supports `gitehr --version` or `gitehr -V`, either prints just the GitEHR version.
 
 ## Shell completions
 
