@@ -8,13 +8,14 @@ use std::process::Command;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-/// Runs `gitehr` in an empty directory, so no Store can be found.
+/// Runs `gitehr` without a Store, Git, or plugins.
 fn run(args: &[&str]) -> String {
     let dir = tempfile::tempdir().expect("create temp dir");
     let output = Command::new(env!("CARGO_BIN_EXE_gitehr"))
         .args(args)
         .current_dir(dir.path())
-        .env_remove("GITEHR_STORE_PATH")
+        .env("GITEHR_STORE_PATH", dir.path().join("missing-store"))
+        .env("PATH", dir.path())
         .output()
         .expect("run gitehr");
     assert!(
@@ -36,10 +37,21 @@ fn short_version_flag_prints_version() {
 }
 
 #[test]
-fn version_subcommand_prints_cli_and_git_versions() {
-    let out = run(&["version"]);
-    assert!(out.starts_with(&format!("GitEHR: {VERSION}\n")), "{out}");
-    assert!(out.contains("Git "), "{out}");
+fn common_version_flag_misspellings_print_version() {
+    for flag in ["-v", "-version"] {
+        assert_eq!(run(&[flag]), format!("gitehr {VERSION}\n"), "{flag}");
+    }
+}
+
+#[test]
+fn version_subcommand_and_alias_work_without_git() {
+    for command in ["version", "v"] {
+        assert_eq!(
+            run(&[command]),
+            format!("GitEHR: {VERSION}\nGit (not found or not installed)\n"),
+            "{command}"
+        );
+    }
 }
 
 #[test]

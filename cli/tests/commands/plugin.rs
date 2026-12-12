@@ -147,29 +147,27 @@ fn plugins_and_help_omit_unreachable_plugins() {
         .env("PATH", path_with(dir.path()))
         .output()
         .unwrap();
-    let help = gitehr()
-        .arg("--help")
-        .env("PATH", path_with(dir.path()))
-        .output()
-        .unwrap();
-    let run_help = gitehr()
-        .arg("help")
-        .env("PATH", path_with(dir.path()))
-        .output()
-        .unwrap();
-
+    assert!(list.status.success());
     let list = String::from_utf8_lossy(&list.stdout);
     assert!(list.contains("export"));
     assert!(!list.contains("gitehr-help"), "got: {list}");
     assert!(!list.contains("dot.dot"), "got: {list}");
 
-    let help = String::from_utf8_lossy(&help.stdout);
-    let section = help.split("Plugins (").nth(1).expect("plugins section");
-    assert!(section.contains("export"));
-    assert!(!section.contains("help"), "got: {section}");
-    assert!(!section.contains("dot.dot"), "got: {section}");
-
-    assert!(!String::from_utf8_lossy(&run_help.stdout).contains("DECOY-RAN"));
+    for args in [&[][..], &["--help"], &["-h"], &["help"]] {
+        let output = gitehr()
+            .args(args)
+            .env("PATH", path_with(dir.path()))
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "gitehr {args:?}");
+        let help = String::from_utf8_lossy(&output.stdout);
+        let (_, section) = help
+            .split_once("Plugins (")
+            .unwrap_or_else(|| panic!("no plugins section for {args:?}: {help}"));
+        assert!(section.contains("export"));
+        assert!(!section.contains("help"), "got: {section}");
+        assert!(!section.contains("dot.dot"), "got: {section}");
+    }
 }
 
 #[test]

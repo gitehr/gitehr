@@ -12,7 +12,7 @@ Prints the current GitEHR CLI version followed by the underlying Git version, if
 
 If Git is not found, the second line reads `Git (not found or not installed)`.
 
-The standard `--version` and `-V` flags print only the CLI version, as `gitehr 0.6.0`. None of these forms needs a Store, so they work from any directory.
+The standard `--version` and `-V` flags print only `gitehr <version>`. If you're using the v0.6.0 release or earlier, use the `version` subcommand instead. None of these forms needs a Store.
 
 Example output:
 

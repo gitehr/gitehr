@@ -53,6 +53,21 @@ jobs:
       - name: Tests
         run: cargo test --all-features
 
+      - name: Smoke test the Cargo-installed CLI
+        shell: bash
+        run: |
+          install_root="$(mktemp -d)"
+          trap 'rm -rf -- "$install_root"' EXIT
+          cargo install --locked --debug --path cli --root "$install_root"
+          cd "$install_root"
+          cli="$install_root/bin/gitehr"
+          long_version="$("$cli" --version)"
+          short_version="$("$cli" -V)"
+          full_version="$("$cli" version)"
+          [[ "$long_version" == gitehr\ [0-9]* ]]
+          [[ "$short_version" == "$long_version" ]]
+          [[ "$full_version" == "GitEHR: ${long_version#gitehr }"$'\nGit '* ]]
+
       # The Python MCP client exists to test the server, so it has to be run:
       # unexercised, it would quietly stop matching the protocol it documents.
       # Reuses the debug binary the test step has already built.
