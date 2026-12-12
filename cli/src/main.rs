@@ -28,7 +28,7 @@ use commands::user::UserCommands;
 use commands::vaccinations::VaccinationCommands;
 
 #[derive(Parser)]
-#[command(name = "gitehr")]
+#[command(name = "gitehr", version)]
 #[command(about = "The Git-based Electronic Health Record", long_about = None)]
 struct Cli {
     #[command(subcommand)]

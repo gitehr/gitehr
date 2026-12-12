@@ -124,7 +124,7 @@ s/install
 
 ```sh
 gitehr --help
-gitehr version
+gitehr --version
 ```
 
 You should see a short usage summary and the current GitEHR version.
