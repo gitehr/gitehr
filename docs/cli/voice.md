@@ -3,7 +3,7 @@
 # gitehr voice
 
 !!! note "External plugin, in development"
-    `gitehr voice` is provided by the `gitehr-voice` plugin. It is not yet part of a release; build it from source (see below). Microphone dictation and the GUI dictation button are still to come ([R96](https://github.com/gitehr/gitehr/blob/main/spec/roadmap.md)).
+    `gitehr voice` is provided by the `gitehr-voice` plugin. Build it from source (see below). The GUI dictation button is still planned ([R96](https://github.com/gitehr/gitehr/blob/main/spec/roadmap.md)). Use synthetic speech and sample records only.
 
 `gitehr voice transcribe` turns a WAV recording into text on this device. GitEHR does not copy, upload or delete the source recording. Use synthetic recordings to test it, not real patient audio.
 
@@ -18,6 +18,8 @@ gitehr voice models download <id>           # download a model, checked against 
 gitehr voice models download <id> --from <archive>   # install an archive copied in by hand
 gitehr voice models verify <id>             # check the installed files
 gitehr voice models remove <id>
+gitehr voice dictate                      # record from the default microphone, then print the text
+gitehr voice dictate --add                # review, then optionally add the text to the journal
 gitehr voice transcribe <file.wav>          # print the transcript
 gitehr voice transcribe <file.wav> --add    # edit the transcript, then add it as a journal entry
 gitehr voice transcribe <file.wav> --format json   # words, timings and confidence
@@ -43,6 +45,18 @@ Model licence: CC-BY-4.0. Parakeet TDT 0.6B v3 by NVIDIA, CC-BY-4.0; ONNX export
 Models live in `$XDG_DATA_HOME/gitehr/voice/models` (by default `~/.local/share/gitehr/voice/models`; `%LOCALAPPDATA%\gitehr\voice\models` on Windows). Use `--models-dir <dir>` or `GITEHR_VOICE_MODELS` to choose another directory.
 
 For a machine with no internet access, download the archive elsewhere (the URL is in `gitehr voice models list --format json`), copy it across, and install it with `--from`. The same checksum check applies.
+
+## Dictate a sample note
+
+With a model installed, run this from an interactive terminal:
+
+```sh
+gitehr voice dictate --model moonshine-tiny-en
+```
+
+Press Enter at the first prompt to open the default microphone. Once you see `Recording`, say a sample sentence such as “No chest pain today. The sample dose was five milligrams.” Press Enter to close the microphone and transcribe, or Ctrl-C to cancel. Reaching 60 seconds or losing the input device discards the clip rather than transcribing a partial note. Select a different microphone in your system sound settings before starting if needed.
+
+The plugin keeps the captured audio in memory only and releases it after transcription. It prints the text by default and does not need a GitEHR Store for this. Add `--format json` for timings and confidence where the model reports them. To test adding an entry, use `--add` from a sample record and try declining the final confirmation first.
 
 ## Transcribe a recording
 
@@ -72,7 +86,7 @@ The plugin passes the reviewed text to `gitehr journal add --file -` and never w
 
 ## Build from source
 
-From the repository root, fetch the native [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) runtime (Apache-2.0). The script checks it against a pinned SHA-256. The build and tests have been validated on Linux x86-64.
+From the repository root, fetch the native [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) runtime (Apache-2.0). The script checks it against a pinned SHA-256. On Linux you also need `pkg-config` and ALSA development files (`libasound2-dev` on Debian/Ubuntu, `alsa-lib` on Arch). Build and automated tests have run on Linux x86-64; physical microphone and other platform checks are still pending.
 
 ```sh
 s/fetch-sherpa-onnx

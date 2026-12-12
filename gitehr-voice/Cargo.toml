@@ -31,7 +31,7 @@ serde.workspace = true
 serde_json.workspace = true
 tempfile.workspace = true
 ureq = "3.6.0"
-voice-engine = { path = "../voice-engine" }
+voice-engine = { path = "../voice-engine", features = ["microphone"] }
 
 [target.'cfg(unix)'.dependencies]
 # Restores default SIGPIPE handling at startup (see `reset_sigpipe` in main.rs).

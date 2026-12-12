@@ -23,6 +23,8 @@
 //! ```
 
 pub mod audio;
+#[cfg(feature = "microphone")]
+pub mod capture;
 pub mod install;
 pub mod models;
 mod transcribe;

@@ -4,6 +4,7 @@
 //! Command dispatch for the on-device GitEHR voice plugin.
 
 mod model_commands;
+mod recording;
 mod review;
 mod transcription;
 
@@ -11,14 +12,14 @@ use anyhow::Result;
 use clap::{Parser, Subcommand, ValueEnum, ValueHint};
 use model_commands::{ModelsCommand, default_models_dir};
 use std::path::{Path, PathBuf};
-use transcription::TranscribeArgs;
+use transcription::{SpeechArgs, TranscribeArgs};
 
 #[derive(Parser)]
 #[command(name = "gitehr-voice")]
 #[command(about = "Transcribe speech on this device for GitEHR journal entries")]
 #[command(version)]
 #[command(
-    after_help = "Audio is transcribed on this device; the input file is not changed. Review every transcript before it enters the record: misheard drug names, doses and dropped negatives are clinically significant."
+    after_help = "Audio is transcribed on this device. Captured microphone audio is not saved. Developer preview: use synthetic speech only and review every word."
 )]
 struct Cli {
     #[arg(
@@ -43,6 +44,8 @@ enum VoiceCommand {
     },
     #[command(about = "Transcribe a WAV recording")]
     Transcribe(TranscribeArgs),
+    #[command(about = "Dictate a short note with the default microphone")]
+    Dictate(SpeechArgs),
     #[command(about = "Print plugin and speech-runtime versions")]
     Version {
         #[arg(long, value_enum, default_value_t = Format::Text)]
@@ -65,6 +68,7 @@ pub fn run() -> Result<()> {
     match &cli.command {
         VoiceCommand::Models { command } => model_commands::run(&models_dir()?, command),
         VoiceCommand::Transcribe(args) => transcription::run(&models_dir()?, args),
+        VoiceCommand::Dictate(args) => transcription::dictate(&models_dir()?, args),
         VoiceCommand::Version { format } => print_version(*format),
     }
 }

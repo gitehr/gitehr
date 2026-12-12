@@ -157,6 +157,84 @@ fn add_refuses_to_run_without_a_terminal() {
     );
 }
 
+#[test]
+fn microphone_capture_refuses_noninteractive_input_before_model_or_device_access() {
+    let tmp = tempfile::tempdir().unwrap();
+    let out = run(voice(tmp.path()).arg("dictate"));
+    assert!(!out.status.success());
+    assert!(out.stdout.is_empty());
+    let err = stderr(&out);
+    assert!(err.contains("needs an interactive terminal"), "{err}");
+    assert!(!err.contains("Opening microphone"), "{err}");
+}
+
+#[test]
+fn dictate_cannot_combine_journal_add_with_json_output() {
+    let tmp = tempfile::tempdir().unwrap();
+    let out = run(voice(tmp.path()).args(["dictate", "--format", "json", "--add"]));
+    assert!(!out.status.success());
+    let err = stderr(&out);
+    assert!(err.contains("cannot be used with"), "{err}");
+    assert!(!err.contains("Opening microphone"), "{err}");
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn cancelling_the_start_prompt_does_not_open_the_microphone() {
+    use std::io::{Read, Write};
+    use std::os::fd::FromRawFd;
+    use std::process::Stdio;
+
+    let tmp = tempfile::tempdir().unwrap();
+    let model = voice_engine::models::get("moonshine-tiny-en").unwrap();
+    let dir = tmp.path().join(model.id);
+    std::fs::create_dir(&dir).unwrap();
+    for file in model.files {
+        std::fs::write(dir.join(file.name), b"stand-in model file").unwrap();
+    }
+
+    let (mut master, mut slave) = (-1, -1);
+    // SAFETY: openpty fills two writable descriptors and allows null
+    // pointers for the name, terminal settings and window dimensions.
+    let status = unsafe {
+        libc::openpty(
+            &mut master,
+            &mut slave,
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+        )
+    };
+    assert_eq!(status, 0);
+    // SAFETY: these are distinct, newly opened and owned descriptors.
+    let (mut terminal, slave) = unsafe {
+        (
+            std::fs::File::from_raw_fd(master),
+            std::fs::File::from_raw_fd(slave),
+        )
+    };
+    terminal.write_all(b"cancel\n").unwrap();
+    let out = voice(tmp.path())
+        .args(["dictate", "--model", model.id, "--add"])
+        .env("ALSA_CONFIG_PATH", tmp.path().join("missing-alsa.conf"))
+        .stdin(Stdio::from(slave.try_clone().unwrap()))
+        .stderr(Stdio::from(slave))
+        .output()
+        .unwrap();
+    assert!(out.stdout.is_empty());
+    let mut prompts = Vec::new();
+    // Linux PTY masters return EIO once the child closes its last slave.
+    let error = terminal.read_to_end(&mut prompts).unwrap_err();
+    assert_eq!(error.raw_os_error(), Some(libc::EIO));
+    let prompts = String::from_utf8_lossy(&prompts);
+    assert!(out.status.success(), "{prompts}");
+    assert!(
+        prompts.contains("Cancelled; nothing was added."),
+        "{prompts}"
+    );
+    assert!(!prompts.contains("Opening microphone"), "{prompts}");
+}
+
 #[cfg(target_os = "linux")]
 #[test]
 #[ignore = "needs a downloaded model; run s/test-voice"]
