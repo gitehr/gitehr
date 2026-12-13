@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 Marcus Baw and Baw Medical Ltd
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Check the documentation site before it is merged or deployed (HS-5):
+#
+#   1. Nav coverage: every Markdown page under docs/ is listed in the
+#      mkdocs.yml nav, and every nav entry points at a page that exists.
+#      Zensical builds pages that are missing from the nav, so a page can be
+#      published but unreachable without this check.
+#   2. A strict Zensical build, which fails on broken local links.
+#
+# The site is built into site/. Needs the pinned Zensical from
+# requirements.txt on PATH: `pip install -r requirements.txt`.
+#
+# To publish a page deliberately outside the nav, add its path (relative to
+# docs/) to NAV_EXCEPTIONS below with a comment saying why.
+
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+echo "==> docs nav coverage"
+python3 - <<'PY'
+import pathlib
+import re
+import sys
+
+# Pages that are published but deliberately left out of the nav.
+# Format: "path/relative/to/docs.md",  # reason
+NAV_EXCEPTIONS: set[str] = set()
+
+docs = pathlib.Path("docs")
+pages = {p.relative_to(docs).as_posix() for p in docs.rglob("*.md")}
+
+# Read the nav block without a YAML parser: mkdocs.yml uses
+# !!python/name tags that a safe loader rejects.
+nav_lines: list[str] = []
+in_nav = False
+for line in pathlib.Path("mkdocs.yml").read_text(encoding="utf-8").splitlines():
+    if re.match(r"^nav:\s*$", line):
+        in_nav = True
+        continue
+    if in_nav:
+        if line and not line[0].isspace() and not line.startswith("#"):
+            break
+        nav_lines.append(line)
+
+nav = set()
+for line in nav_lines:
+    match = re.search(r":\s*([^\s#:]+\.md)\s*$", line) or re.match(
+        r"^\s*-\s*([^\s#:]+\.md)\s*$", line
+    )
+    if match:
+        nav.add(match.group(1))
+
+problems = []
+for page in sorted(pages - nav - NAV_EXCEPTIONS):
+    problems.append(f"docs/{page} is not in the mkdocs.yml nav")
+for entry in sorted(nav - pages):
+    problems.append(f"mkdocs.yml nav lists {entry}, which does not exist under docs/")
+for entry in sorted(NAV_EXCEPTIONS - pages):
+    problems.append(f"NAV_EXCEPTIONS lists {entry}, which does not exist under docs/")
+for entry in sorted(NAV_EXCEPTIONS & nav):
+    problems.append(f"NAV_EXCEPTIONS lists {entry}, which is already in the nav")
+
+if problems:
+    print("\n".join(problems), file=sys.stderr)
+    sys.exit(1)
+print(f"{len(nav)} nav pages, {len(NAV_EXCEPTIONS)} exceptions, no orphans")
+PY
+
+echo "==> zensical build --clean --strict"
+rm -rf site
+zensical build --clean --strict
