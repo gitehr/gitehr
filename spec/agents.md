@@ -37,4 +37,4 @@
 
 ## Scheduled runs
 
-The task queue and permissions live in [the nightly triage runbook](nightly.md). See the [roadmap](roadmap.md) and [open product queries](queries.md) for project status and decisions.
+The task queue and permissions live in [the nightly work runbook](nightly.md). See the [roadmap](roadmap.md) and [open product queries](queries.md) for project status and decisions.

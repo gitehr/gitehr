@@ -6,4 +6,4 @@
 
 ## Scheduled runs
 
-Use [the nightly triage runbook](spec/nightly.md) from the current remote default branch. It defines the work queue, checks, and what scheduled agents may merge, comment on or submit for review.
+Use [the nightly work runbook](spec/nightly.md) from the current remote default branch. It defines the work queue, checks and permissions for scheduled runs.
