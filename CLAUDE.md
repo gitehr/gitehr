@@ -1,3 +1,3 @@
-# Copilot Instructions
+# Claude Code instructions
 
-* read all of the files in `spec/` for agent context on the project.
+Follow [AGENTS.md](AGENTS.md), including its Scheduled runs section when running nightly triage.

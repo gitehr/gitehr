@@ -35,14 +35,6 @@
 - All CLI commands should have unit tests.
 - Typical GitEHR workflows should have integration tests.
 
-## Overnight agents - task queue
+## Scheduled runs
 
-When an agent session is left to pick up "suitable" work (e.g. overnight runs), start from these tasks, in this order. Each is self-contained, has an existing proven pattern or spec to follow, and needs no product decisions:
-
-1. ~~**#84 - Complete the family-history typed-state primitive.**~~ Shipped as `gitehr family-history` (R88), and shown in the GUI since #268. Medications and immunisations were already shipped (`gitehr medications`; `gitehr vaccinations` with `immunisations` and `immunizations` aliases). Follow the `allergies`/`vaccinations` typed-state pattern exactly: typed state file, subcommands, journal entry per mutation, integration tests, and updated command/docs specifications. FHIR mappings are in the issue.
-2. **R96 - Voice dictation, next slice.** The [first slice](voice-transcription.md#progress) transcribes WAV files. Add in-memory microphone capture and `gitehr voice dictate` with the same review gate. Then add the GUI composer control and benchmark on synthetic speech, including drug names, doses and negatives.
-Do NOT start these without Marcus: #86 (provenance - needs evidence-level vocabulary decisions), #88/#87 (depend on #85 primitives), #94 (external collaborator mid-experiment), #29 (typed-error architecture decision pending).
-
-Distribution blockers for Marcus, not agents: R54 needs an APT hosting decision (GitHub Pages vs Hetzner) plus a GPG signing key; R55 needs the `gitehr` package created in the AUR under his account (the release job is wired and will fail loudly at `git clone` until then); R56 signing needs Apple Developer + Microsoft EV accounts.
-
-Rules of engagement for such runs: commit straight to main per repo convention, `s/lint` + `s/test` green before every push, conventional commits, and never claim a file was reviewed unless its contents actually arrived in your tool results (see memory: ACP tool results unreliable - trust `git diff` over narration).
+The task queue and permissions live in [the nightly triage runbook](nightly.md). See the [roadmap](roadmap.md) and [open product queries](queries.md) for project status and decisions.
