@@ -32,26 +32,34 @@ NAV_EXCEPTIONS: set[str] = set()
 docs = pathlib.Path("docs")
 pages = {p.relative_to(docs).as_posix() for p in docs.rglob("*.md")}
 
-# Read the nav block without a YAML parser: mkdocs.yml uses
-# !!python/name tags that a safe loader rejects.
-nav_lines: list[str] = []
-in_nav = False
-for line in pathlib.Path("mkdocs.yml").read_text(encoding="utf-8").splitlines():
-    if re.match(r"^nav:\s*$", line):
-        in_nav = True
-        continue
-    if in_nav:
-        if line and not line[0].isspace() and not line.startswith("#"):
-            break
-        nav_lines.append(line)
+# Recognise the project's block-list nav without loading the rest of the YAML
+# (which includes executable Python tags). Fail on unfamiliar syntax rather
+# than assuming it is a page, or treating a commented-out page as coverage.
+config = pathlib.Path("mkdocs.yml").read_text(encoding="utf-8").splitlines()
+starts = [i for i, line in enumerate(config) if re.fullmatch(r"nav:\s*(?:#.*)?", line)]
+if len(starts) != 1:
+    sys.exit("mkdocs.yml must contain one block-style nav list")
 
+label = r'''(?:"[^"\n]+"|'[^'\n]+'|[^:#"'\[\]{}]+)'''
+group = re.compile(rf"{label}:\s*(?:#.*)?")
+page = re.compile(
+    rf'''(?:{label}:\s+)?(?:"([^"#]+\.md)(?:#[^"]*)?"|'([^'#]+\.md)(?:#[^']*)?'|([^\s:#]+\.md)(?:#[^\s]+)?)(?:\s+#.*)?'''
+)
 nav = set()
-for line in nav_lines:
-    match = re.search(r":\s*([^\s#:]+\.md)\s*$", line) or re.match(
-        r"^\s*-\s*([^\s#:]+\.md)\s*$", line
-    )
-    if match:
-        nav.add(match.group(1))
+for number, line in enumerate(config[starts[0] + 1 :], start=starts[0] + 2):
+    entry = line.strip()
+    if not entry or entry.startswith("#"):
+        continue
+    if not line[0].isspace():
+        break
+    if entry.startswith("- "):
+        value = entry[2:].strip()
+        if group.fullmatch(value):
+            continue
+        if match := page.fullmatch(value):
+            nav.add(next(path for path in match.groups() if path is not None))
+            continue
+    sys.exit(f"mkdocs.yml:{number}: expected a nav group or a Markdown path in a block list")
 
 problems = []
 for page in sorted(pages - nav - NAV_EXCEPTIONS):

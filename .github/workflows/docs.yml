@@ -16,6 +16,7 @@ on:
       - 'requirements.txt'
       - 's/check-docs'
       - '.github/workflows/docs.yml'
+      - '.github/workflows/deploy-docs-to-ghpages.yml'
   workflow_dispatch:
 
 permissions:
