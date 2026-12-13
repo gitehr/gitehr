@@ -10,7 +10,7 @@ See the [primary intent and improvement review (2026-09-07)](primary-intent-revi
 
 Work to pick up first, in order. Items stay in their sections below; this list only sets the order.
 
-1. **R96 - Voice dictation:** add in-memory microphone capture and reuse the review and confirmation flow for `gitehr voice dictate`. GUI push-to-talk and benchmarking follow (see [Voice](#voice)).
+1. **R96 - Voice dictation:** finish the CLI microphone prototype and test it with synthetic speech on physical microphones. GUI push-to-talk and benchmarking follow (see [Voice](#voice)).
 
 ## Release status
 
@@ -152,7 +152,7 @@ These standards are important but deliberately sequenced after the core patient-
 
 See [`voice-transcription.md`](voice-transcription.md).
 
-- [~] **R96 - Add local voice dictation:** [PR #290](https://github.com/gitehr/gitehr/pull/290) added [model management and local WAV transcription](../docs/cli/voice.md), with review and explicit confirmation before adding an entry. Build from source for synthetic testing only; the models made errors on drug names and negation. Still to do: in-memory microphone capture and `gitehr voice dictate`, GUI push-to-talk, accuracy and performance benchmarks, and release packaging. Transcription stays on-device, captured audio is not kept, and nothing is added to the journal without review and confirmation.
+- [~] **R96 - Add local voice dictation:** push-to-talk dictation into the journal composer in the GUI, plus `gitehr voice dictate`, `gitehr voice transcribe <file>` and `gitehr voice models` in a `gitehr-voice` CLI plugin. Transcription runs on-device; the only network access is an explicit model download. Transcribed text is reviewed before it is added; dictation audio is not kept. The [first slice](../docs/cli/voice.md) implements model management and local WAV transcription, with review and explicit confirmation before adding an entry. Still to do: microphone capture, the GUI button, model and vocabulary benchmarks, and release packaging.
 - [ ] **R97 - Add ambient transcription with speaker labels:** record a consultation and produce a diarised transcript, saved as a Document linked from a journal entry. Blocked on [Q10](queries.md#q10-ambient-recording-consent-and-audio-retention).
 - [ ] **R98 - Draft entries from transcripts with a language model:** turn a transcript into a proposed entry, held as a draft under ADR-0007 for human approval. Blocked on [Q11](queries.md#q11-sending-transcripts-to-a-cloud-language-model) for cloud models.
 
