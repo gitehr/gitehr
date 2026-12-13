@@ -21,6 +21,10 @@ Run the formatting and clippy checks CI enforces (`cargo fmt --all --check`, the
 
 To auto-apply fixes: `cargo fmt --all && cargo clippy --fix --all-targets --allow-dirty`.
 
+## `s/check-docs`
+
+Check the documentation site the way CI does: every page under `docs/` is in the `mkdocs.yml` nav, every nav entry exists, and a strict Zensical build has no broken local links. Builds into `site/`. Needs the pinned Zensical on `PATH` (`pip install -r requirements.txt`). The `Docs` workflow runs it on pull requests that touch the site, and the Pages deploy runs it before publishing. To publish a page outside the nav on purpose, add it to `NAV_EXCEPTIONS` in the script with the reason.
+
 ## `s/fetch-sherpa-onnx`
 
 Download the native sherpa-onnx runtime for this platform into `target/sherpa-onnx-archive/` and check it against a pinned SHA-256. The voice crates (`voice-engine`, `gitehr-voice`) link it, and `.cargo/config.toml` makes their builds use only this verified archive, so they fail until this has run. Plain `cargo build` and `s/test` skip the voice crates and need nothing extra.

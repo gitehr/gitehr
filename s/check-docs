@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 Marcus Baw and Baw Medical Ltd
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Check the documentation site before it is merged or deployed (HS-5):
+#
+#   1. Nav coverage: every Markdown page under docs/ is listed in the
+#      mkdocs.yml nav, and every nav entry points at a page that exists.
+#      Zensical builds pages that are missing from the nav, so a page can be
+#      published but unreachable without this check.
+#   2. A strict Zensical build, which fails on broken local links.
+#
+# The site is built into site/. Needs the pinned Zensical from
+# requirements.txt on PATH: `pip install -r requirements.txt`.
+#
+# To publish a page deliberately outside the nav, add its path (relative to
+# docs/) to NAV_EXCEPTIONS below with a comment saying why.
+
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+echo "==> docs nav coverage"
+python3 - <<'PY'
+import pathlib
+import re
+import sys
+
+# Pages that are published but deliberately left out of the nav.
+# Format: "path/relative/to/docs.md",  # reason
+NAV_EXCEPTIONS: set[str] = set()
+
+docs = pathlib.Path("docs")
+pages = {p.relative_to(docs).as_posix() for p in docs.rglob("*.md")}
+
+# Recognise the project's block-list nav without loading the rest of the YAML
+# (which includes executable Python tags). Fail on unfamiliar syntax rather
+# than assuming it is a page, or treating a commented-out page as coverage.
+config = pathlib.Path("mkdocs.yml").read_text(encoding="utf-8").splitlines()
+starts = [i for i, line in enumerate(config) if re.fullmatch(r"nav:\s*(?:#.*)?", line)]
+if len(starts) != 1:
+    sys.exit("mkdocs.yml must contain one block-style nav list")
+
+label = r'''(?:"[^"\n]+"|'[^'\n]+'|[^:#"'\[\]{}]+)'''
+group = re.compile(rf"{label}:\s*(?:#.*)?")
+page = re.compile(
+    rf'''(?:{label}:\s+)?(?:"([^"#]+\.md)(?:#[^"]*)?"|'([^'#]+\.md)(?:#[^']*)?'|([^\s:#]+\.md)(?:#[^\s]+)?)(?:\s+#.*)?'''
+)
+nav = set()
+for number, line in enumerate(config[starts[0] + 1 :], start=starts[0] + 2):
+    entry = line.strip()
+    if not entry or entry.startswith("#"):
+        continue
+    if not line[0].isspace():
+        break
+    if entry.startswith("- "):
+        value = entry[2:].strip()
+        if group.fullmatch(value):
+            continue
+        if match := page.fullmatch(value):
+            nav.add(next(path for path in match.groups() if path is not None))
+            continue
+    sys.exit(f"mkdocs.yml:{number}: expected a nav group or a Markdown path in a block list")
+
+problems = []
+for page in sorted(pages - nav - NAV_EXCEPTIONS):
+    problems.append(f"docs/{page} is not in the mkdocs.yml nav")
+for entry in sorted(nav - pages):
+    problems.append(f"mkdocs.yml nav lists {entry}, which does not exist under docs/")
+for entry in sorted(NAV_EXCEPTIONS - pages):
+    problems.append(f"NAV_EXCEPTIONS lists {entry}, which does not exist under docs/")
+for entry in sorted(NAV_EXCEPTIONS & nav):
+    problems.append(f"NAV_EXCEPTIONS lists {entry}, which is already in the nav")
+
+if problems:
+    print("\n".join(problems), file=sys.stderr)
+    sys.exit(1)
+print(f"{len(nav)} nav pages, {len(NAV_EXCEPTIONS)} exceptions, no orphans")
+PY
+
+echo "==> zensical build --clean --strict"
+rm -rf site
+zensical build --clean --strict
