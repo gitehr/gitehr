@@ -31,7 +31,7 @@ Download the native sherpa-onnx runtime for this platform into `target/sherpa-on
 
 ## `s/test-voice`
 
-Lint and test the voice crates, including the tests that transcribe with a real model. Runs `s/fetch-sherpa-onnx`, downloads the 30 MB `moonshine-tiny-en` model into `target/voice-test-models/`, then runs `cargo test -p voice-engine -p gitehr-voice -- --include-ignored`. Arguments forward to `cargo test`. CI runs it as the `voice` job.
+Lint and test the voice crates, including the tests that transcribe with a real model. Requires ALSA development files and `pkg-config` on Linux, but no microphone. Runs `s/fetch-sherpa-onnx`, downloads the 30 MB `moonshine-tiny-en` model into `target/voice-test-models/`, then runs `cargo test -p voice-engine -p gitehr-voice -- --include-ignored`. Arguments forward to `cargo test`. CI runs it as the `voice` job.
 
 ## `s/install-hooks`
 

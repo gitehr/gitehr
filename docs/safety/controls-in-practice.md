@@ -62,6 +62,10 @@ After a successful write, the MCP server tries to create a separate audit draft.
 
 To correct a clinical statement, add a journal entry that names the earlier entry and explains the correction. Do not edit the original ([ADR-0002](https://github.com/gitehr/gitehr/blob/main/spec/adr/0002-record-only-grows.md)). There is no special field to link a correction to the earlier entry. `gitehr verify` can check that the original was not edited, but it cannot assess whether the correction is clinically sound.
 
+## Voice dictation prototype
+
+Test [voice dictation](../cli/voice.md) with synthetic speech and sample records only. The microphone opens after a deliberate start and closes before transcription. Capture is bounded and the plugin does not save the audio. An interrupted or overlong clip is discarded, not offered as a partial note. A model can mishear a drug, dose or negative even when it reports high confidence. Review every word and confirm separately before adding any text to the journal.
+
 ## Suggested routine
 
 | When | Action |

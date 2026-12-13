@@ -2,7 +2,7 @@
 
 # Voice transcription
 
-*Status: Phase 1 is in progress ([R96](roadmap.md#voice)). The file-based transcription plugin can be built from source for synthetic testing. Phase 2 (ambient transcription) is R97, blocked on [Q10](queries.md#q10-ambient-recording-consent-and-audio-retention). Phase 3 (drafting an entry from a transcript) is R98, blocked on [Q11](queries.md#q11-sending-transcripts-to-a-cloud-language-model).*
+*Status: Phase 1 is in progress ([R96](roadmap.md#voice)). The CLI plugin supports WAV input and short microphone dictation in source builds for synthetic testing. Phase 2 (ambient transcription) is R97, blocked on [Q10](queries.md#q10-ambient-recording-consent-and-audio-retention). Phase 3 (drafting an entry from a transcript) is R98, blocked on [Q11](queries.md#q11-sending-transcripts-to-a-cloud-language-model).*
 
 Speech-to-text models are now small and fast enough to run on an ordinary laptop's CPU, with a GPU as an optional speed-up. GitEHR should offer local transcription as a standard feature: it removes most of the typing from writing a journal entry, works offline, and keeps audio on the device.
 
@@ -43,12 +43,14 @@ Defaults are chosen by measurement, not argument: phase 1 includes a short bench
 
 ### Audio capture
 
-The GUI captures audio in the Rust backend, not through the webview's media APIs. Webview microphone support varies by platform (WebKitGTK on Linux has needed extra configuration), and capturing in Rust gives one code path everywhere. The `cpal` crate is the likely choice, subject to the house dependency review.
+Capture uses [CPAL 0.18.2](https://github.com/RustAudio/cpal/releases/tag/v0.18.2) (Apache-2.0), behind the engine's `microphone` feature, to avoid separate device code for ALSA, Core Audio and WASAPI. No optional CPAL backend features are enabled. The wrapper returns the engine's existing `Audio` type, so the recorder can be replaced without changing transcription or review. Linux needs the ALSA development library. Platform builds and physical devices still need testing beyond the Linux build and synthetic checks.
+
+The capture handle owns the device and only keeps bounded mono samples in memory. A caller starts it after explicit activation, checks for an error or deadline, and drops it to cancel. Finishing closes the device before returning samples. An expired, interrupted or malformed clip is discarded. The future GUI should use this backend rather than webview media APIs.
 
 ## Phase 1: dictation (R96)
 
 - **GUI:** a microphone button in the journal composer, plus a configurable push-to-talk shortcut. While held, it shows a recording indicator; on release, it transcribes and inserts the text at the cursor. Low-confidence words are highlighted for checking.
-- **CLI:** `gitehr voice dictate` records until Enter is pressed, prints the transcript, and offers to add it with `gitehr journal add --file -`. `gitehr voice transcribe <audio-file>` transcribes an existing recording, which also gives CI a microphone-free test path.
+- **CLI:** `gitehr voice dictate` waits for Enter before opening the default microphone. Enter stops recording and Ctrl-C cancels. The limit is 60 seconds; a timed-out recording is discarded. The command prints the text by default; `--add` opens the shared review and confirmation flow. `gitehr voice transcribe <audio-file>` transcribes an existing recording and gives CI a microphone-free test path.
 - **Models:** `gitehr voice models` lists, downloads, verifies and removes models.
 - **Vocabulary:** where the model supports prompting (Whisper), a short clinical vocabulary prompt (drug names, abbreviations) improves accuracy.
 
@@ -56,7 +58,9 @@ Done when a clinician can dictate a journal entry in the GUI with no network con
 
 ### Progress
 
-The first slice adds `voice-engine` and `gitehr-voice`. The plugin transcribes WAV files offline and prints text or JSON. `--add` opens a temporary draft and requires a separate confirmation before passing the edited text to `gitehr journal add --file -`. The input file is unchanged. No microphone capture or GUI control is included yet.
+The plugin transcribes WAV files and microphone clips offline and prints text or JSON. `--add` opens a temporary text draft and requires a separate confirmation before passing the edited text to `gitehr journal add --file -`. WAV input files are unchanged; microphone audio is never written to disk by the plugin. GUI push-to-talk, benchmarking and release packaging remain.
+
+An end-to-end Linux check fed the synthetic fixture through virtual ALSA to the pinned Moonshine model. Declining confirmation left a sample journal unchanged; approving added only the edited text, and `gitehr verify` passed. The transcript still misheard words. This checks the capture and review path, not physical device compatibility or transcription accuracy.
 
 The prototype uses NVIDIA Parakeet TDT 0.6B v3 (CC-BY-4.0) and the smaller English-only Moonshine Tiny (MIT). Parakeet is the provisional default; Moonshine makes a smaller test dependency and provides no confidence scores. Whisper is still a candidate. Neither prototype model has been validated for clinical use. On the synthetic fixture, Parakeet heard “ramipril” as “from April” above the warning threshold, and Moonshine heard “no chest pain” as “snow chest pain”. Do not assume that confidence flags catch these errors. A small vocabulary-biasing experiment corrected “ramipril” at some weights but inserted the drug name repeatedly at a higher weight; keep biasing off until evaluated on a wider test set, including clips where the word is absent.
 
