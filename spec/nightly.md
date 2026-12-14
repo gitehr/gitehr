@@ -54,6 +54,8 @@ Use sample records and synthetic fixtures only. Skip work that requires an unres
 2. Before committing and pushing, run `s/lint` and `s/test` plus the checks relevant to the diff: `s/test-voice` for voice changes, the Zensical build and configured docs checks for site changes, and [WebKit e2e tests](../gui/e2e/README.md) for desktop changes. Do not commit red or open a PR with required validation missing. Report failures without weakening the checks.
 3. Recheck the default branch and open PRs before pushing or opening anything. If another agent PR appeared or the task was claimed, stop. Otherwise push only your task branch and open at most one PR for human review. Include the roadmap code, what changed, checks run and any remaining limits. Put `<!-- gitehr-nightly-pr -->` in the PR body. Do not merge it.
 
+Keep tool attribution out of commits and PRs: no tool-added credit trailers, session links or generated-by footers. The shared [Claude settings](../.claude/settings.json) turn off default attribution for fresh clones. Name the agent once in the PR's `<summary>` heading.
+
 ## Limits and report
 
 The only GitHub writes allowed are the dependency merges, sticky-note operations and single fallback PR described above. Do not push directly to the default branch, touch other authors' branches, force-push, delete branches, tag or cut a release, change repo or scheduler settings, post formal reviews, or edit the nightly permissions or queue in an unattended run. This does not restrict deliberate edits to this runbook by the maintainer or a local agent working at their request.

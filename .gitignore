@@ -33,7 +33,10 @@
 
 # Personal notes and agent workspace
 .private/
-.claude/
+# Track the shared Claude settings, including on machines that ignore the folder globally.
+!/.claude/
+**/.claude/*
+!/.claude/settings.json
 
 ### GUI (Node/TypeScript - see gui/.gitignore for the frontend's own list)
 node_modules/

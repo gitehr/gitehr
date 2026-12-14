@@ -9,7 +9,7 @@ Install the `gitehr` command-line tool first. If you prefer a graphical interfac
 
 ## CLI releases
 
-GitEHR publishes downloads for Linux, macOS and Windows. If you use Rust, you can also build the published source with `cargo install gitehr --locked`.
+GitEHR publishes CLI downloads for Linux, macOS and Windows. Use a prebuilt release or build from a full checkout to create a Store. The published `gitehr` 0.6.0 crate lacks the template needed to create records.
 
 Use the [CLI installation guide](cli.md) to choose an operating-system installer, a standalone archive, Homebrew, or a source build.
 

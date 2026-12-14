@@ -81,13 +81,13 @@ Install a released `gitehr` binary for your operating system. Every release incl
 
 === ":material-language-rust: Cargo"
 
-    With a [Rust toolchain](https://rustup.rs) installed:
+    The published `gitehr` 0.6.0 crate lacks the repository template, so it cannot initialise a Store or add a record to one. Use a prebuilt release or [build from a full checkout](#build-gitehr-from-source) for those commands. To work with an existing record, install using a [Rust toolchain](https://rustup.rs):
 
     ```sh
     cargo install gitehr --locked
     ```
 
-    Cargo downloads the released source package from crates.io and compiles it locally. Choose one of the operating-system tabs when you want a prebuilt binary instead.
+    Cargo downloads the released source package from crates.io and compiles it locally.
 
 ## Build GitEHR from source
 
