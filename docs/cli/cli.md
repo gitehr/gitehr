@@ -48,18 +48,9 @@ Each command has its own page. Subcommands are sections within the parent comman
 
 ## End-to-end demo
 
-The shortest useful demonstration of the CLI:
+Follow the [README quick start](https://github.com/gitehr/gitehr#quick-start) to create a sample record, configure Git for it and add the first entry. From that record's directory, add another synthetic entry and read it back:
 
 ```bash
-mkdir patient-record && cd patient-record
-gitehr store init
-
-gitehr user add me "Dr Marcus Baw" --role gp
-gitehr user activate me
-
-gitehr journal add "Initial consultation. Patient reports 3 weeks of breathlessness on exertion."
-gitehr journal add "Echo arranged. Started furosemide 40mg OD."
-gitehr journal add "Follow-up: symptoms improved. EF 35%. Started ramipril and bisoprolol."
-
-gitehr journal show LATEST   # read back the latest entry
+gitehr journal add "Synthetic follow-up: symptoms improved."
+gitehr journal show LATEST
 ```
